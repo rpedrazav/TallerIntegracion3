@@ -25,6 +25,12 @@ builder.Services.AddSingleton<TaxCalculatorService>();
 
 // Servicio de emision de comprobantes: usa TaxDbContext, por lo que debe ser Scoped
 builder.Services.AddScoped<IComprobanteService, ComprobanteService>();
+builder.Services.AddScoped<IDteService, DteService>();
+builder.Services.AddHttpClient<ISiiClient, SiiClient>(client =>
+{
+    client.BaseAddress = new Uri((builder.Configuration["Sii:BaseUrl"] ?? "http://localhost:5050").TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 
 // --- Cliente HTTP hacia MS-1 (TenantIdentityService) con Polly Retry Policy ---
 // IHttpClientFactory gestiona el pool de sockets y evita socket exhaustion.

@@ -178,6 +178,9 @@ namespace TaxComplianceService.Data.Migrations
                     b.HasIndex("TenantId", "Numero")
                         .IsUnique();
 
+                    b.HasIndex("TenantId", "VentaId")
+                        .IsUnique();
+
                     b.ToTable("DocumentosTributarios");
                 });
 

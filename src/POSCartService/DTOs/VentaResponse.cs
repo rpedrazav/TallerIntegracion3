@@ -38,6 +38,10 @@ public sealed record VentaResponse
     [JsonPropertyName("estado")]
     public string Estado { get; init; } = string.Empty;
 
+    [JsonPropertyName("documento_id")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? DocumentoId { get; init; }
+
     [JsonPropertyName("created_at")]
     public DateTime CreatedAt { get; init; }
 
@@ -59,6 +63,7 @@ public sealed record VentaResponse
         Total      = venta.Total,
         MetodoPago = venta.MetodoPago.ToString(),
         Estado     = venta.Estado.ToString(),
+        DocumentoId = venta.DocumentoId,
         CreatedAt  = venta.CreatedAt,
         Items      = venta.Items.Select(i => ItemVentaResponse.FromModel(i)).ToList()
     };
