@@ -53,6 +53,8 @@ public interface IVentaRepository
         IntentoPago intentoPago,
         OutboxMessage outboxMessage);
 
+    Task<bool> VincularDocumentoAsync(Guid ventaId, Guid documentoId);
+
     /// <summary>
     /// Reserva y confirma el intento antes de autorizar en la pasarela. Devuelve false
     /// si la clave ya existe o la venta tiene un cobro aprobado/en curso/incierto.

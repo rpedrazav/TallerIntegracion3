@@ -12,17 +12,23 @@ public class VentaService : IVentaService
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly ReversaTarjetaService? _reversas;
     private readonly IItemVentaRepository? _itemVentaRepository;
+    private readonly IDteClient? _dteClient;
+    private readonly ILogger<VentaService>? _logger;
 
     public VentaService(
         IVentaRepository ventaRepository,
         IItemVentaRepository? itemVentaRepository = null,
         IHttpContextAccessor? httpContextAccessor = null,
-        ReversaTarjetaService? reversas = null)
+        ReversaTarjetaService? reversas = null,
+        IDteClient? dteClient = null,
+        ILogger<VentaService>? logger = null)
     {
         _ventaRepository     = ventaRepository ?? throw new ArgumentNullException(nameof(ventaRepository));
         _itemVentaRepository = itemVentaRepository;
         _httpContextAccessor = httpContextAccessor;
         _reversas = reversas;
+        _dteClient = dteClient;
+        _logger = logger;
     }
 
 
@@ -100,7 +106,9 @@ public class VentaService : IVentaService
 
         var outboxMessage = CrearOutboxVentaCompletada(venta);
 
-        return await _ventaRepository.CompletarConOutboxAsync(venta.Id, pago, outboxMessage);
+        var completada = await _ventaRepository.CompletarConOutboxAsync(venta.Id, pago, outboxMessage);
+        await SolicitarBoletaAsync(completada);
+        return completada;
     }
 
     /// <inheritdoc/>
@@ -263,7 +271,34 @@ public class VentaService : IVentaService
         intentoPago.VentaId   = venta.Id;
         intentoPago.CreatedAt = intentoPago.CreatedAt == default ? outboxMessage.CreatedAt : intentoPago.CreatedAt;
 
-        return await _ventaRepository.CompletarTarjetaConOutboxAsync(venta.Id, pago, intentoPago, outboxMessage);
+        var completada = await _ventaRepository.CompletarTarjetaConOutboxAsync(
+            venta.Id,
+            pago,
+            intentoPago,
+            outboxMessage);
+        await SolicitarBoletaAsync(completada);
+        return completada;
+    }
+
+    private async Task SolicitarBoletaAsync(Venta venta)
+    {
+        if (_dteClient is null)
+            return;
+
+        try
+        {
+            var documentoId = await _dteClient.EmitirBoletaAsync(venta);
+            if (documentoId.HasValue
+                && await _ventaRepository.VincularDocumentoAsync(venta.Id, documentoId.Value))
+                venta.DocumentoId = documentoId;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(
+                ex,
+                "La venta {VentaId} quedó completada, pero su boleta sigue pendiente.",
+                venta.Id);
+        }
     }
 
     // MS-2 es la autoridad fiscal: conservar sus importes y redondeos sin recalcularlos aquí.

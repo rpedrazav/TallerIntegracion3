@@ -42,6 +42,8 @@ public class Venta
 
     public EstadoVenta Estado { get; set; } = EstadoVenta.PENDIENTE;
 
+    public Guid? DocumentoId { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Relaciones de navegación (misma base de datos: MS-5)

@@ -285,6 +285,18 @@ public class VentaRepository : IVentaRepository
         return tracked;
     }
 
+    public async Task<bool> VincularDocumentoAsync(Guid ventaId, Guid documentoId)
+    {
+        var updated = await _context.Ventas
+            .Where(v => v.Id == ventaId
+                && _context.CurrentTenantId.HasValue
+                && v.TenantId == _context.CurrentTenantId
+                && v.Estado == EstadoVenta.COMPLETADA
+                && v.DocumentoId == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(v => v.DocumentoId, documentoId));
+        return updated == 1;
+    }
+
     /// <inheritdoc/>
     public async Task<bool> ReservarIntentoPagoAsync(IntentoPago intentoPago)
     {

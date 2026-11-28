@@ -139,6 +139,7 @@ builder.Services.AddHttpClient(SucursalClient.HttpClientName, client =>
 
 builder.Services.AddScoped<ICatalogClient, CatalogClient>();
 builder.Services.AddScoped<ITaxClient, TaxClient>();
+builder.Services.AddScoped<IDteClient, DteClient>();
 builder.Services.AddScoped<ISucursalClient, SucursalClient>();
 
 
