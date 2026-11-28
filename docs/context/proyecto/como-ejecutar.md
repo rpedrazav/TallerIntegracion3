@@ -5,7 +5,7 @@ titulo: Cómo Ejecutar GlobalMart OS
 estado: implementado
 fuentes: [Docker/docker-compose.yml, Docker/config/kong.yaml, DOCKER.md, run-apis.bat, .github/workflows/ci.yml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-27
+ultima_revision: 2026-11-28
 depende_de: [stack, docker-compose]
 publica: []
 consume: []
@@ -14,6 +14,30 @@ reglas: []
 # Cómo Ejecutar GlobalMart OS
 
 Guía rápida para levantar el entorno de desarrollo local.
+
+## S3-101 — Entrega de ventas a inventario sin broker
+
+Variables para MS-5:
+
+```text
+Kafka__Enabled=false
+InventoryDelivery__BaseUrl=http://localhost:5205
+InventoryDelivery__ServiceKey=<secreto compartido del entorno>
+OutboxPublisher__Enabled=true
+```
+
+Variables para MS-4:
+
+```text
+Kafka__Enabled=false
+InventoryDelivery__ServiceKey=<el mismo secreto de MS-5>
+```
+
+En clúster, reemplazar localhost por el DNS/puerto internos reales del Service MS-4. Inyectar la clave desde un Secret; no almacenarla en el renderer ni versionar una clave productiva. Vacía por defecto: endpoint cerrado (401). El scrum master aplica configuración y despliegue; esta tarea no reinicia pods.
+
+MS-5 llama directamente a POST /internal/sale-completed, sin Kong. No publicar esa ruta en el gateway y revisar reglas amplias de Ingress al desplegar. El endpoint exige clave aun si alguien alcanza el puerto; aislamiento de red del clúster [NO VERIFICADO].
+
+204 confirma procesado/duplicado, 400 evento inválido, 401 clave inválida y 503 stock insuficiente. Otros errores tampoco confirman entrega. Revisar PENDIENTE/FALLIDO y LastError del outbox: conserva su límite predeterminado de 10 intentos y no promete reintentos infinitos. sale.reversed no está soportado por HTTP y queda pendiente/fallido sin fingir restitución. Kafka__Enabled=true conserva Kafka. [Evidencia](../../qa/S3-101/reporte.md).
 
 ## Prerrequisitos
 

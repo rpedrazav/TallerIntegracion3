@@ -48,6 +48,12 @@ builder.Services.AddSingleton<IProducer<string, string>>(sp =>
     return new ProducerBuilder<string, string>(producerConfig).Build();
 });
 builder.Services.AddSingleton<IKafkaProducerService, KafkaProducerService>();
+if (builder.Configuration.GetValue("Kafka:Enabled", true))
+    builder.Services.AddScoped<IOutboxTransport>(sp => sp.GetRequiredService<IKafkaProducerService>());
+else
+    builder.Services.AddHttpClient<IOutboxTransport, InventoryHttpTransport>(client =>
+        client.Timeout = TimeSpan.FromSeconds(10))
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 

@@ -5,7 +5,7 @@ titulo: Kafka Topics — Diseño vs Implementación Real
 estado: parcial
 fuentes: [src/POSCartService/Services/KafkaProducerService.cs, src/POSCartService/Services/OutboxPublisherWorker.cs, src/POSCartService/Messaging/SaleCompletedEvent.cs, src/WarehouseInventoryService/Messaging/KafkaConsumerService.cs, src/WarehouseInventoryService/Repositories/StockRepository.cs, tests/GlobalMart.IntegrationTests/OutboxBrokerRecoveryIntegrationTests.cs, tests/GlobalMart.Tests/MS4_Warehouse/SaleEventProcessor_MovimientoStockTests.cs, Docker/docker-compose.yml, Docker/scripts/init-kafka-topics.sh]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-27
+ultima_revision: 2026-11-28
 depende_de: [ms5-pos, ms4-inventory]
 publica: [sale.completed, sale.completed.error, sale.reversed]
 consume: [sale.completed]
@@ -14,6 +14,10 @@ diseno_consume: [sale.completed, sale.reversed, stock.alert, expiry.alert, stock
 reglas: [RN-04, RN-05, RF-09]
 ---
 # Kafka Topics — Diseño vs Implementación Real
+
+## S3-101 — Entrega alternativa de sale.completed
+
+Con Kafka desactivado en MS-5, el mismo outbox entrega sale.completed por HTTP interno a MS-4, conservando identidad y payload. Kafka sigue siendo el modo predeterminado. MS-4 exige clave de servicio, reutiliza SaleEventProcessor y confirma con 204 procesado/duplicado. Errores o respuesta perdida reintentan el mismo evento. Otros topics, incluido sale.reversed, permanecen pendientes/fallidos. [Evidencia](../../qa/S3-101/reporte.md). No se afirma entrega exactamente una vez extremo a extremo ni despliegue remoto.
 
 > Contraste entre los topics diseñados en el ContextMaster y lo que realmente existe en el código. **Estado:** MS-5 publica `sale.completed` y `sale.reversed` desde outbox; MS-4 consume `sale.completed` y envía errores permanentes a `sale.completed.error`.
 

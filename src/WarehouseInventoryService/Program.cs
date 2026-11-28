@@ -44,6 +44,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions,
+    WarehouseInventoryService.Middleware.ServiceKeyAuthenticationHandler>(
+        WarehouseInventoryService.Middleware.ServiceKeyAuthenticationHandler.SchemeName, _ => { });
 builder.Services.AddHealthChecks();
 
 builder.Services.AddEndpointsApiExplorer();

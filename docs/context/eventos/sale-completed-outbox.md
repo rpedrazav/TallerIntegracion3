@@ -5,13 +5,17 @@ titulo: "S2-006 — Contrato de sale.completed, outbox y reintentos"
 estado: parcial
 fuentes: [src/POSCartService/Messaging/SaleCompletedEvent.cs, src/POSCartService/Services/VentaService.cs, src/POSCartService/Services/OutboxPublisherWorker.cs, src/POSCartService/Repositories/OutboxRepository.cs, src/POSCartService/Services/KafkaProducerService.cs, src/POSCartService/Repositories/VentaRepository.cs, tests/GlobalMart.IntegrationTests/OutboxBrokerRecoveryIntegrationTests.cs, src/WarehouseInventoryService/Messaging/KafkaConsumerService.cs, tareas/sprint2_youtrack_resultado.json]
 verificado_contra_codigo: true
-ultima_revision: 2026-10-15
+ultima_revision: 2026-11-28
 depende_de: [ms5-pos, kafka-topics]
 publica: []
 consume: []
 reglas: [RN-01, RN-02, RN-06, RN-07]
 ---
 # S2-006 — Contrato de evento y reintento
+
+## Actualización S3-101 (2026-11-28)
+
+El publicador selecciona Kafka o HTTP mediante IOutboxTransport y Kafka:Enabled. HTTP solo entrega sale.completed a /internal/sale-completed con clave de servicio y payload almacenado, sin generar otro EventId. Solo 204 confirma procesamiento/duplicado; otras respuestas, timeout o red usan los reintentos existentes. Una respuesta perdida tras el commit fue probada con PostgreSQL: reenviar conserva un descuento y un movimiento. MS-4 persiste descuento, movimiento y marcador juntos; la descripción histórica inferior sobre guardados separados no representa el procesador actual. El endpoint HTTP agrega transacción serializable. Otros eventos no se descartan ni se confirman como entregados. [Evidencia](../../qa/S3-101/reporte.md).
 
 **Plan:** S2-006 · **YouTrack:** TI3-637 · **Prioridad:** Must · **Dificultad:** Baja.  
 **Meta:** Carrito y venta funcional.  

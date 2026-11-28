@@ -20,6 +20,13 @@ public sealed class TenantMiddleware
             return;
         }
 
+        // El endpoint interno autentica MS-5; el procesador toma el tenant del evento persistido.
+        if (context.User.Identity is { IsAuthenticated: true, AuthenticationType: ServiceKeyAuthenticationHandler.SchemeName })
+        {
+            await _next(context);
+            return;
+        }
+
         var tenantClaim = context.User.FindFirst("tenant_id")?.Value;
 
         if (string.IsNullOrWhiteSpace(tenantClaim) || !Guid.TryParse(tenantClaim, out var tenantId))

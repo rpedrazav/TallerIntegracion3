@@ -13,6 +13,12 @@ reglas: [RN-04, RN-05, RF-09, RF-10, WI-04, WI-05, WI-13, WI-14]
 ---
 # MS-4 · Warehouse & Inventory Service
 
+## S3-101 — Recepción interna sin Kafka (2026-11-28)
+
+`POST /internal/sale-completed` exige esquema `InventoryServiceKey` y header `X-Service-Key`, comparado con `InventoryDelivery:ServiceKey`. Clave ausente, incorrecta o servidor sin clave: 401. Un JWT no sustituye la clave. No hay alias `/api` ni ruta agregada en Kong. Tras autenticar al servicio, el tenant procede del evento persistido de MS-5; SaleEventProcessor lo aplica al contexto. Las rutas de usuario mantienen JWT/tenant.
+
+IDs/items/cantidades inválidos devuelven 400; procesado o duplicado devuelve 204 tras commit; stock insuficiente devuelve 503 sin persistencia parcial. Excepciones de BD tampoco confirman entrega. La transacción serializable protege la unidad de trabajo. PostgreSQL y HTTP TestServer verificados; clúster y pruebas de carga/concurrencia [NO VERIFICADOS]. [Evidencia y límites](../../qa/S3-101/reporte.md).
+
 ## S3-100 — Stock agregado sin lotes
 
 [IMPLEMENTADO Y PROBADO UNITARIAMENTE] `StockRepository.Descontar` permite descontar el agregado cuando no existen lotes del mismo producto, tenant y sucursal. Si existen lotes, incluso agotados, su cantidad debe alcanzar y se conserva FEFO. `SaleEventProcessor` ya registra movimiento VENTA y EventId junto con el descuento en un único SaveChanges; un duplicado no vuelve a descontar. Esta regla precisa las referencias históricas a lotes insuficientes: ausencia de lotes permite usar el agregado; existencia de lotes insuficientes mantiene TransientFailure. Regresión MS-4: 52/52 con EF InMemory; Kafka/PostgreSQL y clúster para este cambio [NO VERIFICADOS]. [Evidencia](../../qa/S3-100/reporte.md).

@@ -6,14 +6,14 @@ namespace POSCartService.Services;
 public sealed class OutboxPublisherService : IOutboxPublisherService
 {
     private readonly IOutboxRepository _repository;
-    private readonly IKafkaProducerService _producer;
+    private readonly IOutboxTransport _producer;
     private readonly OutboxPublisherOptions _options;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<OutboxPublisherService> _logger;
 
     public OutboxPublisherService(
         IOutboxRepository repository,
-        IKafkaProducerService producer,
+        IOutboxTransport producer,
         IOptions<OutboxPublisherOptions> options,
         TimeProvider timeProvider,
         ILogger<OutboxPublisherService> logger)

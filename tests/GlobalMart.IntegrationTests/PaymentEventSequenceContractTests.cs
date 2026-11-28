@@ -136,5 +136,7 @@ public sealed class PaymentEventSequenceContractTests
             throw new NotSupportedException();
         public Task ActualizarIntentoPagoAsync(Pos.Models.IntentoPago intentoPago) =>
             throw new NotSupportedException();
+        public Task<bool> VincularDocumentoAsync(Guid ventaId, Guid documentoId) =>
+            throw new NotSupportedException();
     }
 }
