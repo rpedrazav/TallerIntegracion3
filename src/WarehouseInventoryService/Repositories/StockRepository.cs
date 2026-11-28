@@ -13,18 +13,44 @@ public class StockRepository : IStockRepository
         _context = context;
     }
 
-    public async Task<Stock?> GetByProducto(Guid productoId, Guid sucursalId, Guid tenantId)
+    public async Task<IReadOnlyList<Stock>> Listar(Guid tenantId, Guid? sucursalId = null)
     {
-        return await _context.Stocks
-            .Where(s => s.ProductoId == productoId
-                     && s.SucursalId == sucursalId
-                     && s.TenantId == tenantId)
-            .FirstOrDefaultAsync();
+        var query = _context.Stocks.AsNoTracking().Where(s => s.TenantId == tenantId);
+        if (sucursalId.HasValue)
+        {
+            query = query.Where(s => s.SucursalId == sucursalId.Value);
+        }
+
+        return await query
+            .OrderBy(s => s.SucursalId)
+            .ThenBy(s => s.ProductoId)
+            .Select(s => new Stock
+            {
+                ProductoId = s.ProductoId,
+                SucursalId = s.SucursalId,
+                TenantId = s.TenantId,
+                CantidadActual = _context.Lotes.Any(l =>
+                    l.TenantId == tenantId &&
+                    l.ProductoId == s.ProductoId &&
+                    l.SucursalId == s.SucursalId)
+                    ? _context.Lotes
+                        .Where(l => l.TenantId == tenantId &&
+                                    l.ProductoId == s.ProductoId &&
+                                    l.SucursalId == s.SucursalId)
+                        .Sum(l => l.Cantidad)
+                    : s.CantidadActual,
+                StockMinimo = s.StockMinimo
+            })
+            .ToListAsync();
     }
+
+    public async Task<Stock?> GetByProducto(Guid productoId, Guid sucursalId, Guid tenantId) =>
+        (await Listar(tenantId, sucursalId)).SingleOrDefault(s => s.ProductoId == productoId);
 
     public async Task<Stock?> Descontar(Guid productoId, decimal cantidad, Guid tenantId, Guid sucursalId)
     {
-        var stock = await GetByProducto(productoId, sucursalId, tenantId);
+        var stock = await _context.Stocks.SingleOrDefaultAsync(s =>
+            s.ProductoId == productoId && s.SucursalId == sucursalId && s.TenantId == tenantId);
         if (stock is null || stock.CantidadActual < cantidad)
         {
             return null;

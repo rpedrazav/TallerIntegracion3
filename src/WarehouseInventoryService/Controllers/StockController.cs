@@ -32,9 +32,7 @@ public sealed class StockController : ControllerBase
     public async Task<IActionResult> List([FromQuery(Name = "sucursal_id")] Guid? sucursalId)
     {
         if (!Guid.TryParse(User.FindFirst("tenant_id")?.Value, out var tenantId)) return Unauthorized();
-        var query = _db.Stocks.AsNoTracking().Where(s => s.TenantId == tenantId);
-        if (sucursalId.HasValue) query = query.Where(s => s.SucursalId == sucursalId.Value);
-        return Ok(await query.OrderBy(s => s.SucursalId).ThenBy(s => s.ProductoId).ToListAsync());
+        return Ok(await _stockRepository.Listar(tenantId, sucursalId));
     }
 
     public sealed record AjusteStockRequest(Guid ProductoId, Guid SucursalId, decimal CantidadActual, decimal? StockMinimo, string Motivo);

@@ -8,6 +8,11 @@ namespace WarehouseInventoryService.Repositories;
 public interface IStockRepository
 {
     /// <summary>
+    /// Lista el stock visible del tenant. Si existen lotes, la cantidad corresponde a su suma disponible.
+    /// </summary>
+    Task<IReadOnlyList<Stock>> Listar(Guid tenantId, Guid? sucursalId = null);
+
+    /// <summary>
     /// Obtiene el stock de un producto en una sucursal dentro de un tenant.
     /// </summary>
     Task<Stock?> GetByProducto(Guid productoId, Guid sucursalId, Guid tenantId);
