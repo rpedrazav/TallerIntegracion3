@@ -1,0 +1,101 @@
+---
+id: dte-sii-simulado
+tipo: dominio
+titulo: Contrato de boleta electrónica con SII simulado
+estado: definido
+fuentes: [tareas/tareas_semana12_youtrack.csv, src/TaxComplianceService/Models/DocumentoTributario.cs, Docker/simulator/server.js]
+verificado_contra_codigo: true
+ultima_revision: 2026-11-28
+depende_de: [ms2-tax]
+publica: []
+consume: []
+reglas: [RN-01, RN-03, RN-07, TC-06, TC-07, TC-08, TC-09]
+---
+# Contrato de boleta electrónica con SII simulado
+
+MS-2 es la única autoridad que crea el DTE tipo 39, calcula sus montos y obtiene el tenant del JWT. El simulador representa exclusivamente al servicio externo SII: no recibe JWT, no calcula impuestos y no acepta montos desde el frontend.
+
+No se usan certificados ni CAF reales. `xml` es una representación académica simplificada, sin firma legal, que posteriormente puede incluir los datos fiscales del emisor sin cambiar este contrato.
+
+## Enviar boleta
+
+```http
+POST /sii/boletas
+Content-Type: application/json
+```
+
+```json
+{
+  "documentoId": "11111111-1111-4111-8111-111111111111",
+  "tenantId": "aaaaaaaa-0000-0000-0000-000000000001",
+  "ventaId": "22222222-2222-4222-8222-222222222222",
+  "tipoDte": 39,
+  "folio": 17,
+  "montoNeto": 1000,
+  "iva": 190,
+  "total": 1190,
+  "xml": "<DTE tipo=\"39\" folio=\"17\">...</DTE>"
+}
+```
+
+Reglas de entrada:
+
+- Los tres identificadores son UUID no vacíos.
+- `tipoDte` es exactamente `39`.
+- `folio` es positivo; los montos son no negativos y `montoNeto + iva = total`.
+- `total` debe ser positivo y `xml` no puede estar vacío.
+- `documentoId` es la clave idempotente. Repetir el mismo request devuelve exactamente la primera respuesta; reutilizarlo con datos distintos devuelve HTTP 409.
+
+Respuesta HTTP 200:
+
+```json
+{
+  "trackId": "SIM-SII-6F3B7D9A821C4E10",
+  "estado": "ACEPTADO",
+  "codigo": "DTE_ACEPTADO",
+  "glosa": "Boleta aceptada por el SII simulado.",
+  "recibidoEn": "2026-11-28T18:00:00Z"
+}
+```
+
+## Estados deterministas de demostración
+
+| Condición | Estado | Código |
+|---|---|---|
+| `total == 666` | `RECHAZADO` | `MONTO_DEMO_RECHAZADO` |
+| `total == 777` | `PENDIENTE` | `REVISION_DEMO_PENDIENTE` |
+| Cualquier otro total válido | `ACEPTADO` | `DTE_ACEPTADO` |
+
+Las reglas usan el total calculado por MS-2. Son deliberadamente visibles y repetibles para la defensa; no representan reglas tributarias reales.
+
+## Consultar estado
+
+```http
+GET /sii/boletas/{trackId}
+```
+
+Devuelve HTTP 200 con la misma respuesta almacenada por `POST`. Un `trackId` desconocido devuelve 404.
+
+## Errores y caída del simulador
+
+| HTTP/condición | Comportamiento |
+|---|---|
+| 400 | JSON o campos inválidos; no se genera `trackId` |
+| 409 | `documentoId` reutilizado con contenido distinto |
+| 404 en GET | `trackId` desconocido |
+| Timeout, conexión rechazada o respuesta inválida | MS-2 conserva el DTE como `PENDIENTE`; la venta no falla |
+
+El simulador nunca se publica como endpoint de usuario. En Docker Compose lo consume MS-2 por red interna; en el clúster se ejecuta como sidecar de MS-2 en `127.0.0.1`.
+
+## Fuera de alcance
+
+- Certificados digitales, firma XML y CAF reales.
+- Envíos a servicios oficiales del SII.
+- Facturas, notas de crédito, libros tributarios y reintentos automáticos.
+- Reglas legales reales de aceptación o rechazo.
+
+## Conexiones
+
+- Servicio emisor: [[ms2-tax]]
+- Venta que solicita la boleta: [[ms5-pos]]
+- Reglas fiscales generales: [[fiscal-por-pais]]

@@ -65,6 +65,7 @@ reglas: []
 | [anulacion-venta](dominio/anulacion-venta.md) | S2-091: contrato HTTP y ADMIN para anulación total; backend S2-092 y reversa simulada S2-093; tarjeta solo se anula con reversa confirmada |
 | [peso-variable](dominio/peso-variable.md) | Contrato S2-061: kg, precisión, mínimo, cantidad y precio de ítems pesables |
 | `[[fefo]]` | Para inventario de perecederos |
+| [dte-sii-simulado](dominio/dte-sii-simulado.md) | Contrato académico de boleta tipo 39 y estados del SII simulado |
 | `[[costo-landed]]` | Para cálculo de costos de importación |
 | `[[fiscal-por-pais]]` | Para lógica fiscal (SII, AFIP, IRS) |
 
