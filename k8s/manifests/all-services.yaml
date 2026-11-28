@@ -160,6 +160,8 @@ spec:
           value: "Host=postgres-taxcomplianceservice;Database=tax_db;Username=postgres;Password=postgres"
         - name: Services__TenantIdentityService__BaseUrl
           value: "http://tenantidentityservice"
+        - name: Sii__BaseUrl
+          value: "http://127.0.0.1:5050"
         - name: ASPNETCORE_HTTP_PORTS
           value: "8080"
         ports:
@@ -171,6 +173,31 @@ spec:
           limits:
             cpu: "200m"
             memory: "256Mi"
+      - name: sii-simulator
+        image: node:20-alpine
+        command: ["node", "/app/server.js"]
+        env:
+        - name: PORT
+          value: "5050"
+        - name: HOST
+          value: "127.0.0.1"
+        ports:
+        - containerPort: 5050
+        volumeMounts:
+        - name: simulator-code
+          mountPath: /app
+          readOnly: true
+        resources:
+          requests:
+            cpu: "25m"
+            memory: "64Mi"
+          limits:
+            cpu: "50m"
+            memory: "64Mi"
+      volumes:
+      - name: simulator-code
+        configMap:
+          name: payment-simulator-code
 ---
 apiVersion: v1
 kind: Service

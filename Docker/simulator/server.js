@@ -17,6 +17,7 @@
 const http = require('http');
 const crypto = require('crypto');
 const handleReversal = require('./reversals');
+const handleSii = require('./sii');
 
 const PORT = parseInt(process.env.PORT || '5050', 10);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -130,6 +131,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (handleReversal(req, res, requestUrl, idempotencyStore, sendJson, containsCardData)) return;
+  if (handleSii(req, res, requestUrl, sendJson)) return;
 
   // 2. Consulta de estado por la misma clave idempotente (S2-039)
   const statusRoute = urlPath.match(/^\/(?:api\/)?simulator\/payments\/([^/]+)$/i);
@@ -355,8 +357,8 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`[SIMULATOR] Payment Gateway Simulator activo en http://${HOST}:${PORT}`);
-  console.log(`[SIMULATOR] Endpoints: GET /health | POST /simulator/payments | GET /simulator/payments/:request_id?tenant_id=...`);
+  console.log(`[SIMULATOR] GlobalMart Simulator activo en http://${HOST}:${PORT}`);
+  console.log(`[SIMULATOR] Endpoints: GET /health | POST /simulator/payments | POST /sii/boletas | GET /sii/boletas/:trackId`);
 });
 
 // Manejo de cierre limpio
