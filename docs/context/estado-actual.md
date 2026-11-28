@@ -13,6 +13,10 @@ reglas: []
 ---
 # Estado Real de Implementación — GlobalMart OS
 
+## S3-102 — Lotes por vencer en Admin Inventario (2026-11-28)
+
+[IMPLEMENTADO] Tabla con producto, cantidad y vencimiento, filtro de 0–365 días y JWT/sucursal en GET `/api/lotes`. Tras recepción se refrescan stock y lotes sin recargar. Errores diferenciados y reintento solo de lectura; respuestas atrasadas descartadas. TypeScript y 25/25 E2E Admin con APIs simuladas aprobados. Clúster y servicios reales para esta pantalla [NO VERIFICADOS]. [Evidencia](../qa/S3-102/reporte.md).
+
 ## S3-101 — Inventario por HTTP desde outbox (2026-11-28)
 
 [IMPLEMENTADO Y PROBADO LOCALMENTE] Con `Kafka:Enabled=false`, MS-5 entrega `sale.completed` por HTTP interno a MS-4, con clave de servicio y el mismo payload/EventId persistido. MS-4 reutiliza SaleEventProcessor en transacción serializable. Solo 204 procesado/duplicado confirma entrega; errores conservan los reintentos existentes. No se agregó ruta en Kong. PostgreSQL/TestServer: 5/5 pruebas dirigidas; regresión MS-4: 56/56. Otros eventos, incluido sale.reversed, fallan explícitamente sin fingir entrega. Requiere despliegue/configuración por scrum master; clúster [NO VERIFICADO]. [Evidencia](../qa/S3-101/reporte.md).

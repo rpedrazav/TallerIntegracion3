@@ -19,6 +19,7 @@ test.beforeEach(async ({ page }) => {
     const bridge = { getToken: async () => jwt, setToken: async () => undefined, logout: async () => undefined };
     Object.defineProperty(window, 'api', { value: bridge });
   }, token);
+  await page.route('**/lotes?*', route => route.fulfill({ json: [] }));
   await page.route('**/sucursales', route => route.fulfill({ json: [{ id: '22222222-2222-2222-2222-222222222222', nombre: 'Centro', activa: true, direccion: 'Calle 1', zonaHoraria: 'America/Santiago' }] }));
 });
 
@@ -193,8 +194,14 @@ test.describe('recepción de mercadería', () => {
       confirmado = true;
       await route.fulfill({ status: 201, json: { id: 'lote-fixture' } });
     });
+    await page.route('**/lotes?*', route => {
+      expect(route.request().headers().authorization).toBe(`Bearer ${token}`);
+      const params = new URL(route.request().url()).searchParams;
+      expect(params.get('porVencer')).toBe('30');
+      return route.fulfill({ json: confirmado ? [{ id: 'lote-fixture', productoId, sucursalId: params.get('sucursal_id'), cantidad: 2.125, fechaVencimiento }] : [] });
+    });
     const form = await prepararFormulario(page);
-    const fila = page.getByRole('row').filter({ hasText: 'Arroz' });
+    const fila = page.getByRole('table').first().getByRole('row').filter({ hasText: 'Arroz' });
     await expect(fila.getByRole('cell', { name: '5', exact: true })).toBeVisible();
     const lecturasPrevias = consultas.length;
     try {
@@ -213,6 +220,9 @@ test.describe('recepción de mercadería', () => {
     await expect(fila.getByRole('cell', { name: '7.125', exact: true })).toBeVisible();
     expect(consultas.slice(lecturasPrevias)).toEqual([sucursalId]);
     expect(posts).toBe(1);
+    const lotes = page.getByRole('table', { name: 'Lotes por vencer' });
+    await expect(lotes.getByRole('row').filter({ hasText: 'Arroz' })).toContainText('2.125');
+    await expect(lotes).toContainText(fechaVencimiento);
   });
 
   for (const [status, mensaje] of [
@@ -343,4 +353,88 @@ test('ADMIN asigna un rol propio al crear un usuario', async ({ page }) => {
   await page.getByLabel('Rol', { exact: true }).selectOption('SUPERVISOR_CAJA');
   await page.getByRole('dialog').getByRole('button', { name: 'Crear usuario' }).click();
   await expect.poll(() => createBody?.roles).toEqual(['SUPERVISOR_CAJA']);
+});
+
+
+test.describe('lotes por vencer', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/products?*', route => route.fulfill({ json: { data: [], totalCount: 0 } }));
+    await page.route('**/stock?*', route => route.fulfill({ json: [] }));
+  });
+
+  for (const [status, mensaje] of [
+    [400, 'Revisa la sucursal y el plazo'],
+    [401, 'Vuelve a iniciar sesión'],
+    [403, 'No tienes permisos'],
+    [404, 'La sucursal no está disponible'],
+    [503, 'No se pudo validar la sucursal'],
+    [0, 'No se pudo conectar'],
+  ] as const) {
+    test(`explica error ${status} y reintenta solo GET`, async ({ page }) => {
+      let consultas = 0;
+      await page.route('**/lotes?*', route => {
+        expect(route.request().method()).toBe('GET');
+        if (++consultas > 1) return route.fulfill({ json: [] });
+        return status ? route.fulfill({ status, json: {} }) : route.abort('connectionfailed');
+      });
+      await page.goto('/?component=app#/admin/inventario');
+      await expect(page.getByRole('alert')).toContainText(mensaje);
+      await expect(page.getByText('No hay lotes por vencer en este plazo.')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Reintentar consulta de lotes' }).click();
+      await expect(page.getByText('No hay lotes por vencer en este plazo.')).toBeVisible();
+      expect(consultas).toBe(2);
+    });
+  }
+
+  test('valida plazo y envía los límites 0 y 365 con sucursal y JWT', async ({ page }) => {
+    const consultas: string[] = [];
+    await page.route('**/lotes?*', route => {
+      const params = new URL(route.request().url()).searchParams;
+      expect(params.get('sucursal_id')).toBe('22222222-2222-2222-2222-222222222222');
+      expect(params.has('tenant_id')).toBe(false);
+      expect(route.request().headers().authorization).toBe(`Bearer ${token}`);
+      consultas.push(params.get('porVencer')!);
+      return route.fulfill({ json: [] });
+    });
+    await page.goto('/?component=app#/admin/inventario');
+    await expect.poll(() => consultas).toEqual(['30']);
+    const dias = page.getByLabel('Vencen en los próximos días');
+    for (const invalido of ['', '-1', '366', '1.5']) {
+      await dias.fill(invalido);
+      await expect(page.getByRole('alert')).toContainText('número entero');
+      expect(consultas).toEqual(['30']);
+    }
+    await dias.fill('0');
+    await expect.poll(() => consultas).toEqual(['30', '0']);
+    await dias.fill('365');
+    await expect.poll(() => consultas).toEqual(['30', '0', '365']);
+  });
+  test('una respuesta atrasada no reemplaza los lotes de la nueva sucursal', async ({ page }) => {
+    await page.route('**/sucursales', route => route.fulfill({ json: [
+      { id: 'centro', nombre: 'Centro', activa: true },
+      { id: 'norte', nombre: 'Norte', activa: true },
+    ] }));
+    let liberar!: () => void;
+    const espera = new Promise<void>(resolve => { liberar = resolve; });
+    let inicio = false;
+    await page.route('**/lotes?*', async route => {
+      const sucursalId = new URL(route.request().url()).searchParams.get('sucursal_id');
+      if (sucursalId === 'centro') { inicio = true; await espera; }
+      await route.fulfill({ json: [{ id: sucursalId, productoId: `Producto ${sucursalId}`, sucursalId, cantidad: 2, fechaVencimiento: '2026-12-01' }] });
+    });
+    await page.goto('/?component=app#/admin/inventario');
+    await expect.poll(() => inicio).toBe(true);
+    await page.getByRole('combobox').first().selectOption('norte');
+    const tabla = page.getByRole('table', { name: 'Lotes por vencer' });
+    try {
+      await expect(tabla).toContainText('Producto norte');
+    } finally {
+      const respuesta = page.waitForResponse(response => response.url().includes('/lotes?') && response.url().includes('sucursal_id=centro'));
+      liberar();
+      await (await respuesta).finished();
+    }
+    await expect(tabla).toContainText('Producto norte');
+    await expect(tabla).not.toContainText('Producto centro');
+  });
+
 });

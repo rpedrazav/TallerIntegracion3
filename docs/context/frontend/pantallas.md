@@ -5,13 +5,15 @@ titulo: Pantallas del Frontend — GlobalMart OS
 estado: parcial
 fuentes: [globalmart-frontend/src/pages/, globalmart-frontend/src/components/, globalmart-frontend/src/api/client.ts, globalmart-frontend/src/hardware/scale-cart.ts, globalmart-frontend/src/payments/SimulatedTerminalAdapter.ts, globalmart-frontend/src/payments/terminal-ipc.ts, globalmart-frontend/src/payments/synchronizeCardPayment.ts, globalmart-frontend/src/preload.ts, globalmart-frontend/tests/scale-main-preload.integration.test.cjs, globalmart-frontend/tests/user-edit.test.cjs, globalmart-frontend/tests/user-deactivation.test.cjs, globalmart-frontend/e2e/admin-flows.spec.ts, globalmart-frontend/e2e/productos-admin.spec.ts, globalmart-frontend/e2e/weight-cart.spec.ts, globalmart-frontend/tests/terminal-port.test.cjs, globalmart-frontend/tests/terminal-ipc.test.cjs, globalmart-frontend/tests/synchronized-card-payment.test.cjs]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-27
+ultima_revision: 2026-11-28
 depende_de: [estructura, ms1-identity, ms5-pos, guia-estilo]
 publica: []
 consume: []
 reglas: []
 ---
 # Pantallas del Frontend — GlobalMart OS
+
+**S3-102 — Lotes por vencer [IMPLEMENTADO]:** Admin Inventario consulta `GET /api/lotes?porVencer=…&sucursal_id=…` con JWT y plazo de 0 a 365 días (30 por defecto). Muestra producto del catálogo, cantidad y fecha sin conversión de zona horaria. Una recepción confirmada refresca stock y lotes en paralelo; los errores de lectura no simulan una tabla vacía ni repiten la recepción. Descarta respuestas atrasadas al cambiar filtros. Errores 400/401/403/404/503 y red tienen mensajes y reintento de lectura. [Evidencia](../../qa/S3-102/reporte.md).
 
 ## Panel administrativo (2026-10-27)
 
@@ -250,7 +252,7 @@ Según diagramas `diagramas/rodrigo/`:
 
 Pantallas no implementadas (Sprints posteriores):
 - Dashboard de ventas (MS-7)
-- Pantalla de lotes por vencer y gestión avanzada de inventario (MS-4)
+- Gestión avanzada de inventario (MS-4)
 - Programa de lealtad (MS-8)
 
 ## Conexiones
