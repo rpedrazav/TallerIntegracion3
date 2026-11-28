@@ -3,9 +3,9 @@ id: ms5-pos
 tipo: microservicio
 titulo: MS-5 · POS & Cart Service
 estado: parcial
-fuentes: [src/POSCartService/, Docker/simulator/server.js, tests/GlobalMart.IntegrationTests/TurnoIntegrationTests.cs, tests/GlobalMart.IntegrationTests/SucursalOperativaIntegrationTests.cs, tests/GlobalMart.IntegrationTests/PaymentSimulatorIntegrationTests.cs, tests/GlobalMart.IntegrationTests/PaymentRetrySafetyTests.cs, tests/GlobalMart.IntegrationTests/CobroSeguroIntegrationTests.cs, docs/qa/S2-035/reporte.md, docs/qa/TI3-773/reporte.md, tests/GlobalMart.IntegrationTests/CobrarTarjetaIntegrationTests.cs, tests/GlobalMart.IntegrationTests/PaymentEventSequenceContractTests.cs]
+fuentes: [src/POSCartService/, Docker/simulator/server.js, tests/GlobalMart.IntegrationTests/TurnoIntegrationTests.cs, tests/GlobalMart.IntegrationTests/SucursalOperativaIntegrationTests.cs, tests/GlobalMart.IntegrationTests/PaymentSimulatorIntegrationTests.cs, tests/GlobalMart.IntegrationTests/PaymentRetrySafetyTests.cs, tests/GlobalMart.IntegrationTests/CobroSeguroIntegrationTests.cs, docs/qa/S2-035/reporte.md, docs/qa/TI3-773/reporte.md, tests/GlobalMart.IntegrationTests/CobrarTarjetaIntegrationTests.cs, tests/GlobalMart.IntegrationTests/PaymentEventSequenceContractTests.cs, tests/GlobalMart.IntegrationTests/VentaDteIntegrationTests.cs]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-24
+ultima_revision: 2026-11-28
 depende_de: [ms1-identity, ms2-tax, ms3-catalog]
 publica: [sale.completed, sale.reversed]
 consume: []
@@ -17,7 +17,7 @@ reglas: [RN-01, RN-02, RN-03, RN-06, RF-02, RF-03, RF-04, RF-05, RF-06, RF-07]
 
 [IMPLEMENTADO, alcance acotado] `ElectronCardE2ETests` ejecuta apertura y venta TARJETA desde UI, conecta MS-5 con PostgreSQL migrado y simulador Node reales y compara venta, intento, pago, referencia y evento durable. Aprobación: COMPLETADA + 1 pago + 1 `sale.completed`; rechazo: PENDIENTE + 0 pagos + 0 eventos. Identidad, catálogo e IVA controlados; no verifica entrega Kafka ni todos los servicios desplegados. Validación Windows 2026-10-19: **2/2 aprobadas**, capturas y JSON de concordancia en [S2-055](../../qa/S2-055/reporte.md). No cambia endpoints ni comportamiento productivo.
 
-> Servicio central del punto de venta. Gestiona turnos de caja y el ciclo completo de una venta (carrito, ítems, cobro, anulación). Integrado con MS-2 (IVA) y MS-3 (productos). Persiste y publica `sale.completed` mediante outbox; el frontend usa los cobros en efectivo y tarjeta simulada. El hardware físico sigue pendiente.
+> Servicio central del punto de venta. Gestiona turnos de caja y el ciclo completo de una venta (carrito, ítems, cobro, anulación). Integrado con MS-2 para IVA y boleta electrónica simulada, y con MS-3 para productos. Persiste y publica `sale.completed` mediante outbox; el frontend usa los cobros en efectivo y tarjeta simulada. El hardware físico sigue pendiente.
 
 ## TI3-773 — Validación operativa de sucursal
 
@@ -110,6 +110,7 @@ Antes de autorizar tarjeta, MS-5 persiste un `IntentoPago PENDIENTE` con clave d
    → Calcula vuelto = monto_recibido − total
    → VentaService.CompletarAsync: estado → COMPLETADA + crea Pago { Metodo=EFECTIVO, Monto=monto_recibido, Vuelto=vuelto }
    → VentaRepository.CompletarConOutboxAsync persiste estado, Pago y OutboxMessage PENDIENTE en una transacción
+   → Solicita la boleta a MS-2 con el JWT y guarda documento_id; una caída fiscal no revierte ni bloquea la venta
    → Retorna venta completada + monto_recibido + vuelto
    → OutboxPublisherWorker publica el payload persistido y conserva event_id entre reintentos
    → PaymentGatewayClient está disponible por DI, pero este endpoint aún no lo invoca
@@ -119,6 +120,7 @@ Antes de autorizar tarjeta, MS-5 persiste un `IntentoPago PENDIENTE` con clave d
    → Reserva IntentoPago PENDIENTE en PostgreSQL antes de autorizar; clave repetida o cobro incierto → 409 sin POST externo
    → Llama a IPaymentGatewayClient.ProcessPaymentAsync
    → Si APPROVED: CompletarTarjetaAsync completa venta, crea Pago TARJETA, actualiza IntentoPago a APROBADO y OutboxMessage sale.completed (200 OK)
+   → Después de completar, solicita y vincula la boleta con la misma política no bloqueante del efectivo
    → Si DECLINED: IntentoPago RECHAZADO, venta sigue PENDIENTE, 0 pagos y 0 outbox (422 Unprocessable Entity)
    → Si Timeout/Error: IntentoPago sigue PENDIENTE, venta sigue PENDIENTE, 0 pagos y 0 outbox (504 / 502)
    → GET /ventas/{id}/intento-tarjeta reconcilia el mismo intento sin repetir el POST
@@ -223,6 +225,7 @@ await _ventaRepository.CompletarConOutboxAsync(venta.Id, pago, outboxMessage);
 - `OutboxBrokerRecoveryIntegrationTests` (S2-010): cobra con el productor simulado como indisponible, verifica venta/pago/outbox conservados y, al recuperarlo, una única entrega lógica del payload persistido.
 - `CierreTurnoIntegrationTests`: prepara una venta completada en efectivo y verifica el cuadre, el efectivo esperado, el monto declarado y la diferencia.
 - Los flujos de venta y cobro usan handlers HTTP en memoria para devolver respuestas deterministas de `CatalogClient` (MS-3) y `TaxClient` (MS-2), sin levantar esos microservicios.
+- `VentaDteIntegrationTests`: efectivo y tarjeta vinculan una boleta; si MS-2 está caído la venta queda `COMPLETADA` y `documento_id` permanece nulo. PostgreSQL real, 2/2 aprobadas.
 
 
 ## Casos de uso cubiertos
@@ -247,7 +250,7 @@ await _ventaRepository.CompletarConOutboxAsync(venta.Id, pago, outboxMessage);
 | PC-16 | Calcular Vuelto | [IMPLEMENTADO — calculado en `POST /ventas/{id}/cobrar` y mostrado en `PaymentModal`] |
 | PC-17 | Cobrar con Tarjeta | [IMPLEMENTADO CON SIMULADOR — cobro backend e idempotencia S2-035/S2-049] |
 | PC-18 | Pago Mixto (efectivo + tarjeta) | [PLANIFICADO] |
-| PC-19 | Emitir Recibo / Comprobante | [PLANIFICADO] |
+| PC-19 | Emitir Recibo / Comprobante | [IMPLEMENTADO EN BACKEND CON SII SIMULADO; presentación frontend pendiente] |
 | PC-20 | Anular Venta (Devolución) | [PARCIAL — implementado en VentaService.AnularAsync] |
 | PC-21 | Devolución Parcial | [PLANIFICADO] |
 | PC-22 | Poner Venta en Espera (Hold) | [PLANIFICADO] |
@@ -277,12 +280,14 @@ await _ventaRepository.CompletarConOutboxAsync(venta.Id, pago, outboxMessage);
 - `src/POSCartService/Controllers/VentasController.cs`
 - `src/POSCartService/Controllers/TurnosController.cs`
 - `src/POSCartService/Services/VentaService.cs`
+- `src/POSCartService/Services/DteClient.cs`
 - `src/POSCartService/Services/TurnoService.cs`
 - `src/POSCartService/Services/SucursalClient.cs`
 - `tests/GlobalMart.IntegrationTests/SucursalOperativaIntegrationTests.cs`
 - `src/POSCartService/Services/IPaymentGatewayClient.cs`
 - `src/POSCartService/Services/PaymentGatewayClient.cs`
 - `tests/GlobalMart.IntegrationTests/TurnoIntegrationTests.cs`
+- `tests/GlobalMart.IntegrationTests/VentaDteIntegrationTests.cs`
 - `tests/GlobalMart.IntegrationTests/VentaIntegrationTests.cs`
 - `tests/GlobalMart.IntegrationTests/KafkaPublishIntegrationTests.cs`
 

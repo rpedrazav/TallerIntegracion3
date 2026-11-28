@@ -3,9 +3,9 @@ id: ms2-tax
 tipo: microservicio
 titulo: MS-2 · Tax & Compliance Service
 estado: parcial
-fuentes: [src/TaxComplianceService/, src/POSCartService/Services/TaxClient.cs]
+fuentes: [src/TaxComplianceService/, src/POSCartService/Services/TaxClient.cs, tests/GlobalMart.IntegrationTests/DteIntegrationTests.cs, docs/qa/S3-108/reporte.md]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-24
+ultima_revision: 2026-11-28
 depende_de: [ms1-identity]
 publica: []
 consume: []
@@ -13,13 +13,13 @@ reglas: [RN-03, RF-05, RF-08, TC-01]
 ---
 # MS-2 · Tax & Compliance Service
 
-> Calcula impuestos (IVA) para ventas del POS. Diseñado para emitir DTEs electrónicos (boletas/facturas) con entidades fiscales por país. Solo el cálculo de IVA está implementado; todo lo fiscal (DTE, folios, SII/AFIP) es PLANIFICADO.
+> Calcula impuestos (IVA) y emite boletas electrónicas tipo 39 contra un SII simulado. Certificados, CAF e integración con el SII real quedan fuera del alcance académico.
 
 ## Estructura del proyecto
 
 ```
 src/TaxComplianceService/
-├── Controllers/  TaxController.cs · ComprobantesController.cs
+├── Controllers/  TaxController.cs · ComprobantesController.cs · DteController.cs
 ├── Data/  TaxDbContext.cs + Migrations/
 ├── Exceptions/  TenantConfigNotFoundException.cs
 ├── Middleware/  TenantMiddleware.cs   ← inyecta CurrentTenantId (RN-01)
@@ -27,6 +27,8 @@ src/TaxComplianceService/
 ├── Services/
 │   ├── ITaxCalculatorService.cs / TaxCalculatorService.cs
 │   ├── IComprobanteService.cs / ComprobanteService.cs
+│   ├── IDteService.cs / DteService.cs
+│   ├── ISiiClient.cs / SiiClient.cs
 │   ├── ITenantConfigClient.cs / TenantConfigClient.cs   ← llama MS-1
 │   ├── TaxBreakdown.cs  (DTO de respuesta)
 │   └── TaxItem.cs       (DTO de ítem)
@@ -40,6 +42,7 @@ src/TaxComplianceService/
 | POST | `/tax/calculate` (alias `/api/tax/calculate`) | JWT | [IMPLEMENTADO] |
 | POST | `/comprobantes` (alias `/api/comprobantes`) | JWT | [IMPLEMENTADO] |
 | GET | `/comprobantes/{id}` (alias `/api/comprobantes/{id}`) | JWT | [IMPLEMENTADO] |
+| POST | `/dte` (alias `/api/dte`) | JWT | [IMPLEMENTADO — SII simulado] |
 | GET | `/health` | Público | [IMPLEMENTADO] |
 
 ## Emisión de comprobantes (implementada)
@@ -136,9 +139,15 @@ afectan lecturas; el tenant se asignaba explícitamente desde el claim. `GET` s�
 `CurrentTenantId` el filtro se traduce a `WHERE "TenantId" = NULL` y no matchea ninguna fila.
 Por eso el middleware es indispensable para cualquier endpoint de lectura de MS-2.
 
+## Boleta electrónica tipo 39 con SII simulado
+
+`POST /api/dte` recibe `venta_id` e ítems, toma el tenant solo del JWT, obtiene IVA y moneda desde MS-1 y calcula los montos en el servidor. Reutiliza `obtener_correlativo_comprobante(uuid)` para asignar folio por tenant, persiste primero el `DocumentoTributario` como `PENDIENTE` y luego envía su XML simplificado a `POST /sii/boletas`.
+
+Una respuesta válida guarda `ACEPTADO`, `RECHAZADO` o `PENDIENTE` junto con `trackId`. Si el simulador no responde o vence el timeout, el documento ya persistido permanece `PENDIENTE` y el endpoint no produce un 500. El índice único `(TenantId, VentaId)` vuelve idempotente la emisión para una venta y los filtros globales aíslan documentos y configuraciones fiscales.
+
+Pruebas PostgreSQL reales: ACEPTADO y RECHAZADO guardan folio y trackId; una caída conserva PENDIENTE; el primer folio de cada tenant es 1 y un tenant no consulta documentos del otro. [Evidencia](../../qa/S3-108/reporte.md).
+
 ### Endpoints diseñados pero NO implementados
-- `POST /dte/solicitar-folio` — solicitar folio a entidad fiscal [PLANIFICADO]
-- `POST /dte/emitir` — emitir boleta/factura electrónica [PLANIFICADO]
 - `GET /dte/{id}/estado` — consultar estado de DTE [PLANIFICADO]
 - `GET /reportes/declaracion-fiscal` — reporte fiscal del período [PLANIFICADO]
 
@@ -210,7 +219,7 @@ MS-5 (POSCartService) llama a MS-2 directamente en cada operación de carrito:
 - Al agregar ítem → recalcula IVA
 - Al modificar cantidad/peso → recalcula IVA  
 - Al eliminar ítem → recalcula IVA
-- Al completar venta → (emisión de comprobante automático aún pendiente de conectar)
+- Al completar venta → `DteClient` solicita `POST /api/dte`; MS-5 guarda el id si MS-2 responde y no bloquea el cobro si está caído
 
 `src/POSCartService/Services/TaxClient.cs` — cliente HTTP hacia MS-2.
 
@@ -218,9 +227,7 @@ MS-5 (POSCartService) llama a MS-2 directamente en cada operación de carrito:
 
 | Brecha | Regla | Impacto |
 |--------|-------|---------|
-| Comprobante no es DTE | RN-03, RF-08 | Se registra el comprobante localmente pero sin folio/CAE ante la entidad fiscal |
-| Sin emisión de DTE | RN-03, RF-08 | Toda venta carece de documento tributario |
-| Sin integración SII/AFIP/IRS | TC-06..09 | Cumplimiento fiscal no automatizable |
+| SII real fuera de alcance | RN-03, RF-08 | La boleta tipo 39 usa un simulador académico, sin certificados ni CAF reales |
 | Solo IVA simple | TC-02 | IVA compuesto en cascada no implementado |
 | Sin exenciones fiscales | TC-03/04 | No se puede eximir productos o clientes |
 | Sin reintentos si Entidad Fiscal falla | TC-10 | Fragilidad ante caídas del SII |
@@ -231,16 +238,16 @@ MS-5 (POSCartService) llama a MS-2 directamente en cada operación de carrito:
 | ID | Caso de Uso | Estado |
 |----|-------------|--------|
 | TC-01 | Calcular Impuesto de Venta | [IMPLEMENTADO] |
-| US-10 | Generar comprobante al completar una venta | [PARCIAL — registra comprobante local, sin DTE] |
+| US-10 | Generar comprobante al completar una venta | [IMPLEMENTADO CON SII SIMULADO] |
 | TC-02 | Calcular IVA Compuesto (cascada) | [PLANIFICADO] |
 | TC-03 | Aplicar Exención Fiscal (Producto) | [PLANIFICADO] |
 | TC-04 | Aplicar Exención Fiscal (Cliente) | [PLANIFICADO] |
 | TC-05 | Configurar Reglas Fiscales por País | [PARCIAL — solo IVA% en MS-1] |
-| TC-06 | Solicitar Folio Electrónico | [PLANIFICADO / SIMULADO] |
-| TC-07 | Validar Folio con Entidad Fiscal | [PLANIFICADO / SIMULADO] |
-| TC-08 | Emitir DTE | [PLANIFICADO / SIMULADO] |
-| TC-09 | Generar Boleta / Factura Electrónica | [PLANIFICADO / SIMULADO] |
-| TC-10 | Manejar Rechazo de Folio (Reintento) | [PLANIFICADO / SIMULADO] |
+| TC-06 | Solicitar Folio Electrónico | [IMPLEMENTADO — correlativo por tenant] |
+| TC-07 | Validar Folio con Entidad Fiscal | [IMPLEMENTADO CON SII SIMULADO] |
+| TC-08 | Emitir DTE | [IMPLEMENTADO CON SII SIMULADO] |
+| TC-09 | Generar Boleta / Factura Electrónica | [PARCIAL — boleta tipo 39 implementada; factura no] |
+| TC-10 | Manejar Rechazo de Folio (Reintento) | [PARCIAL — rechazo y pendiente persistidos; reintento automático no implementado] |
 | TC-11 | Consultar Estado de DTE | [PLANIFICADO] |
 | TC-12 | Reporte Declaración Fiscal | [PLANIFICADO] |
 
@@ -253,12 +260,16 @@ MS-5 (POSCartService) llama a MS-2 directamente en cada operación de carrito:
 ## Fuentes
 - `src/TaxComplianceService/Controllers/TaxController.cs`
 - `src/TaxComplianceService/Controllers/ComprobantesController.cs`
+- `src/TaxComplianceService/Controllers/DteController.cs`
 - `src/TaxComplianceService/Middleware/TenantMiddleware.cs`
 - `src/TaxComplianceService/Services/TaxCalculatorService.cs`
 - `src/TaxComplianceService/Services/ComprobanteService.cs`
 - `src/TaxComplianceService/Services/TenantConfigClient.cs`
+- `src/TaxComplianceService/Services/DteService.cs`
+- `src/TaxComplianceService/Services/SiiClient.cs`
 - `src/TaxComplianceService/Data/Migrations/20261001190000_AddComprobanteCorrelativeFunction.cs`
 - `src/POSCartService/Services/TaxClient.cs`
+- `tests/GlobalMart.IntegrationTests/DteIntegrationTests.cs`
 
 ## S2-063 — Redondeo reproducible por línea
 

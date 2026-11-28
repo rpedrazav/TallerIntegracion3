@@ -128,6 +128,8 @@ public sealed class PaymentEventSequenceContractTests
             Guid ventaId,
             Pos.Models.Pago pago,
             Pos.Models.OutboxMessage outboxMessage) => throw new NotSupportedException();
+        public Task<bool> VincularDocumentoAsync(Guid ventaId, Guid documentoId) =>
+            throw new NotSupportedException();
         public Task<bool> ReservarIntentoPagoAsync(Pos.Models.IntentoPago intentoPago) =>
             throw new NotSupportedException();
         public Task<Pos.Models.IntentoPago> IniciarIntentoPagoAsync(Guid ventaId, Guid requestId) =>

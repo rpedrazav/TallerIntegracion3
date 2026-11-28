@@ -1,0 +1,64 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="ffe7f585-5ce4-4d61-b5dc-9a1172e3b096" name="@nicoos 2026-11-28 15:28:34" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-28T15:28:34.6234774-03:00" queuing="2026-11-28T15:28:34.6234775-03:00" start="2026-11-28T15:28:31.1215365-03:00" finish="2026-11-28T15:28:38.4012473-03:00" />
+  <TestSettings name="default" id="81e3b3b1-04e6-45ef-ad6f-5c444199534c">
+    <Deployment runDeploymentRoot="_nicoos_2026-11-28_15_28_34" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="37239d92-4994-4eee-a45d-aa06ed423b0c" testId="42157dbc-5130-ae78-de83-5f093f7b454d" testName="GlobalMart.IntegrationTests.DteIntegrationTests.Emitir_PersisteEstadoFolioYTrackIdDelSii(estado: &quot;ACEPTADO&quot;)" computerName="nicoos" duration="00:00:00.5942932" startTime="2026-11-28T15:28:38.2990913-03:00" endTime="2026-11-28T15:28:38.2990917-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="37239d92-4994-4eee-a45d-aa06ed423b0c" />
+    <UnitTestResult executionId="aa8d338d-8125-4b69-abd1-5bc8ddab69a3" testId="6844b373-3dce-3102-3ede-160a854d1f25" testName="GlobalMart.IntegrationTests.DteIntegrationTests.Emitir_FolioEsCorrelativoPorTenant_YConsultasQuedanAisladas" computerName="nicoos" duration="00:00:01.0850245" startTime="2026-11-28T15:28:36.5101853-03:00" endTime="2026-11-28T15:28:36.5101857-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aa8d338d-8125-4b69-abd1-5bc8ddab69a3" />
+    <UnitTestResult executionId="518c28bb-c424-494c-a722-9ad0966cb952" testId="b443543e-a073-ad90-af20-f8bf33ecc2ac" testName="GlobalMart.IntegrationTests.VentaDteIntegrationTests.Completar_Ms2Caido_NoBloqueaLaVenta" computerName="nicoos" duration="00:00:00.8332680" startTime="2026-11-28T15:28:35.4136335-03:00" endTime="2026-11-28T15:28:35.4136338-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="518c28bb-c424-494c-a722-9ad0966cb952" />
+    <UnitTestResult executionId="e1df9851-d41e-4762-8ed8-d21948ed8e2f" testId="bbfb10ba-fe99-60e7-95e4-40c1c3d3abea" testName="GlobalMart.IntegrationTests.DteIntegrationTests.Emitir_PersisteEstadoFolioYTrackIdDelSii(estado: &quot;RECHAZADO&quot;)" computerName="nicoos" duration="00:00:00.6567622" startTime="2026-11-28T15:28:37.7037819-03:00" endTime="2026-11-28T15:28:37.7037822-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e1df9851-d41e-4762-8ed8-d21948ed8e2f" />
+    <UnitTestResult executionId="d1f5d801-59e4-4815-9da9-558d1bdef6d7" testId="7a547ffd-3117-e997-327f-256a7b1a1dfd" testName="GlobalMart.IntegrationTests.DteIntegrationTests.Emitir_SiiCaido_PersisteDocumentoPendiente" computerName="nicoos" duration="00:00:00.5338273" startTime="2026-11-28T15:28:37.0454212-03:00" endTime="2026-11-28T15:28:37.0454216-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d1f5d801-59e4-4815-9da9-558d1bdef6d7" />
+    <UnitTestResult executionId="a7e81be2-52d4-439a-be46-0ac5ff3a216e" testId="e7a53396-7525-5283-fff2-e54227768473" testName="GlobalMart.IntegrationTests.VentaDteIntegrationTests.Completar_EfectivoYTarjeta_SolicitaYVinculaUnaBoleta" computerName="nicoos" duration="00:00:02.7102904" startTime="2026-11-28T15:28:34.5528754-03:00" endTime="2026-11-28T15:28:34.5529196-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a7e81be2-52d4-439a-be46-0ac5ff3a216e" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="GlobalMart.IntegrationTests.DteIntegrationTests.Emitir_SiiCaido_PersisteDocumentoPendiente" storage="/home/nicotussi/documentos/universidad/semestre 6/integraiii/repo/tallerintegracion3/tests/globalmart.integrationtests/bin/release/net8.0/globalmart.integrationtests.dll" id="7a547ffd-3117-e997-327f-256a7b1a1dfd">
+      <Execution id="d1f5d801-59e4-4815-9da9-558d1bdef6d7" />
+      <TestMethod codeBase="/home/nicotussi/Documentos/Universidad/SEMESTRE 6/INTEGRAIII/repo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Release/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.DteIntegrationTests" name="Emitir_SiiCaido_PersisteDocumentoPendiente" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.DteIntegrationTests.Emitir_PersisteEstadoFolioYTrackIdDelSii(estado: &quot;ACEPTADO&quot;)" storage="/home/nicotussi/documentos/universidad/semestre 6/integraiii/repo/tallerintegracion3/tests/globalmart.integrationtests/bin/release/net8.0/globalmart.integrationtests.dll" id="42157dbc-5130-ae78-de83-5f093f7b454d">
+      <Execution id="37239d92-4994-4eee-a45d-aa06ed423b0c" />
+      <TestMethod codeBase="/home/nicotussi/Documentos/Universidad/SEMESTRE 6/INTEGRAIII/repo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Release/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.DteIntegrationTests" name="Emitir_PersisteEstadoFolioYTrackIdDelSii" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.VentaDteIntegrationTests.Completar_EfectivoYTarjeta_SolicitaYVinculaUnaBoleta" storage="/home/nicotussi/documentos/universidad/semestre 6/integraiii/repo/tallerintegracion3/tests/globalmart.integrationtests/bin/release/net8.0/globalmart.integrationtests.dll" id="e7a53396-7525-5283-fff2-e54227768473">
+      <Execution id="a7e81be2-52d4-439a-be46-0ac5ff3a216e" />
+      <TestMethod codeBase="/home/nicotussi/Documentos/Universidad/SEMESTRE 6/INTEGRAIII/repo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Release/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.VentaDteIntegrationTests" name="Completar_EfectivoYTarjeta_SolicitaYVinculaUnaBoleta" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.VentaDteIntegrationTests.Completar_Ms2Caido_NoBloqueaLaVenta" storage="/home/nicotussi/documentos/universidad/semestre 6/integraiii/repo/tallerintegracion3/tests/globalmart.integrationtests/bin/release/net8.0/globalmart.integrationtests.dll" id="b443543e-a073-ad90-af20-f8bf33ecc2ac">
+      <Execution id="518c28bb-c424-494c-a722-9ad0966cb952" />
+      <TestMethod codeBase="/home/nicotussi/Documentos/Universidad/SEMESTRE 6/INTEGRAIII/repo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Release/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.VentaDteIntegrationTests" name="Completar_Ms2Caido_NoBloqueaLaVenta" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.DteIntegrationTests.Emitir_PersisteEstadoFolioYTrackIdDelSii(estado: &quot;RECHAZADO&quot;)" storage="/home/nicotussi/documentos/universidad/semestre 6/integraiii/repo/tallerintegracion3/tests/globalmart.integrationtests/bin/release/net8.0/globalmart.integrationtests.dll" id="bbfb10ba-fe99-60e7-95e4-40c1c3d3abea">
+      <Execution id="e1df9851-d41e-4762-8ed8-d21948ed8e2f" />
+      <TestMethod codeBase="/home/nicotussi/Documentos/Universidad/SEMESTRE 6/INTEGRAIII/repo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Release/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.DteIntegrationTests" name="Emitir_PersisteEstadoFolioYTrackIdDelSii" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.DteIntegrationTests.Emitir_FolioEsCorrelativoPorTenant_YConsultasQuedanAisladas" storage="/home/nicotussi/documentos/universidad/semestre 6/integraiii/repo/tallerintegracion3/tests/globalmart.integrationtests/bin/release/net8.0/globalmart.integrationtests.dll" id="6844b373-3dce-3102-3ede-160a854d1f25">
+      <Execution id="aa8d338d-8125-4b69-abd1-5bc8ddab69a3" />
+      <TestMethod codeBase="/home/nicotussi/Documentos/Universidad/SEMESTRE 6/INTEGRAIII/repo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Release/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.DteIntegrationTests" name="Emitir_FolioEsCorrelativoPorTenant_YConsultasQuedanAisladas" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="42157dbc-5130-ae78-de83-5f093f7b454d" executionId="37239d92-4994-4eee-a45d-aa06ed423b0c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6844b373-3dce-3102-3ede-160a854d1f25" executionId="aa8d338d-8125-4b69-abd1-5bc8ddab69a3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b443543e-a073-ad90-af20-f8bf33ecc2ac" executionId="518c28bb-c424-494c-a722-9ad0966cb952" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bbfb10ba-fe99-60e7-95e4-40c1c3d3abea" executionId="e1df9851-d41e-4762-8ed8-d21948ed8e2f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7a547ffd-3117-e997-327f-256a7b1a1dfd" executionId="d1f5d801-59e4-4815-9da9-558d1bdef6d7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e7a53396-7525-5283-fff2-e54227768473" executionId="a7e81be2-52d4-439a-be46-0ac5ff3a216e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="6" executed="6" passed="6" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.12]   Discovering: GlobalMart.IntegrationTests
+[xUnit.net 00:00:00.28]   Discovered:  GlobalMart.IntegrationTests
+[xUnit.net 00:00:00.28]   Starting:    GlobalMart.IntegrationTests
+[xUnit.net 00:00:06.80]   Finished:    GlobalMart.IntegrationTests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

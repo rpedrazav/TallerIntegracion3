@@ -5,13 +5,17 @@ titulo: Estado Real de Implementación — GlobalMart OS
 estado: vigente
 fuentes: [docs/context/_reports/inventario.md, src/, tests/GlobalMart.IntegrationTests/SucursalIntegrationTests.cs, tests/GlobalMart.IntegrationTests/SucursalOperativaIntegrationTests.cs, tests/GlobalMart.IntegrationTests/ReactivarUsuarioIntegrationTests.cs, globalmart-frontend/src/api/client.ts, globalmart-frontend/src/store/useTenantStore.ts, globalmart-frontend/src/pages/Admin.tsx, globalmart-frontend/src/pages/AdminRoles.tsx, globalmart-frontend/src/components/admin/UsuariosList.tsx, globalmart-frontend/src/components/admin/EditarUsuarioModal.tsx, globalmart-frontend/src/hardware/simulated-scale-adapter.ts, globalmart-frontend/src/hardware/serial-scale-adapter.ts, globalmart-frontend/src/hardware/scale-adapter-factory.ts, globalmart-frontend/src/hardware/scale-ipc.ts, globalmart-frontend/src/payments/terminal-ipc.ts, globalmart-frontend/src/payments/synchronizeCardPayment.ts, globalmart-frontend/src/preload.ts, globalmart-frontend/e2e/admin-flows.spec.ts, globalmart-frontend/e2e/admin.spec.ts, globalmart-frontend/e2e/weight-cart.spec.ts, globalmart-frontend/tests/admin-access.test.cjs, globalmart-frontend/tests/user-edit.test.cjs, globalmart-frontend/tests/user-deactivation.test.cjs, globalmart-frontend/tests/simulated-scale-adapter.test.cjs, globalmart-frontend/tests/serial-scale-adapter.test.cjs, globalmart-frontend/tests/scale-ipc.test.cjs, globalmart-frontend/tests/terminal-ipc.test.cjs, globalmart-frontend/tests/synchronized-card-payment.test.cjs, git log, docs/context/_reports/preguntas-abiertas.md, tests/GlobalMart.IntegrationTests/CobroSeguroIntegrationTests.cs, docs/qa/S2-035/reporte.md, docs/qa/TI3-773/reporte.md, docs/qa/TI3-799/reporte.md, docs/qa/TI3-800/reporte.md, new-ingresses.yaml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-27
+ultima_revision: 2026-11-28
 depende_de: []
 publica: []
 consume: []
 reglas: []
 ---
 # Estado Real de Implementación — GlobalMart OS
+
+## Boleta electrónica con SII simulado (2026-11-28)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] MS-2 expone `POST /api/dte`, calcula montos en servidor, asigna folio por tenant, persiste el XML simplificado y guarda estado y trackId del SII simulado. Una caída conserva el documento PENDIENTE sin 500. MS-5 solicita la boleta al completar efectivo o tarjeta, guarda `documento_id` y no bloquea una venta si MS-2 falla. Integración PostgreSQL aislada: 6/6 pruebas aprobadas para ACEPTADO, RECHAZADO, PENDIENTE, folios, aislamiento, ambos medios de pago y caída de MS-2. SII real, certificados y CAF quedan fuera de alcance. [Evidencia](../qa/S3-108/reporte.md).
 
 ## Integración del descuento FEFO (2026-11-20)
 
@@ -172,7 +176,7 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 | Microservicio | Controllers | Kafka | Tests | Estado General |
 |---------------|-------------|-------|-------|----------------|
 | MS-1 Identity | ✅ 4 controllers (`Auth`, `Usuario`, `TenantConfig`, `Sucursales`) | ❌ No Kafka | ✅ Auth + Users CRUD/baja/PUT + TenantConfig + Validadores + Seed (`cajero` y `admin`) | **PARCIAL** |
-| MS-2 Tax | ✅ 2 controllers (`Tax`, `Comprobantes`) | ❌ No Kafka | ✅ `Ms2TenantMiddlewareTests` + `PesableTaxRoundingTests` + `ManualTest` | **PARCIAL** |
+| MS-2 Tax | ✅ 3 controllers (`Tax`, `Comprobantes`, `Dte`) | ❌ No Kafka | ✅ middleware, redondeo y DTE simulado con PostgreSQL | **PARCIAL** |
 | MS-3 Catalog | ✅ 2 controllers (`Producto`, `Categoria`) | ❌ No Kafka | ✅ Baja/PUT `TI3-642/643` (12) + 9 casos RN-01 `S2-023` + `RoutePrefixIntegrationTests` | **PARCIAL** |
 | MS-4 Warehouse | ✅ 1 controller (`Stock` + `/health`) | ✅ Consumer `sale.completed` | ✅ `StockConsumerIntegrationTests` (Kafka real + idempotencia) | **PARCIAL** |
 | MS-5 POS | ✅ 2 controllers (`Turnos`, `Ventas`) | ✅ `OutboxPublisherWorker` `sale.completed` | ✅ 318/318 casos totales en `GlobalMart.IntegrationTests` (turnos, carrito, pesables, efectivo, tarjeta RN-02, outbox, aislamiento RN-01) | **PARCIAL** |
@@ -213,6 +217,7 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 - `POST /tax/calculate` — calcula IVA para lista de items usando config del tenant [IMPLEMENTADO]
 - `POST /comprobantes` — emite comprobante de venta con correlativo atómico por tenant [IMPLEMENTADO]
 - `GET /comprobantes/{id}` — obtiene comprobante para reimpresión, aislado por tenant [IMPLEMENTADO]
+- `POST /api/dte` — emite boleta tipo 39 con folio por tenant, montos de servidor y SII simulado; caída conserva PENDIENTE [IMPLEMENTADO]
 - TenantMiddleware — inyecta tenant_id del JWT en TaxDbContext para los HasQueryFilter (RN-01), bypass de /health y /swagger, logging y tests (TI3-460) [IMPLEMENTADO]
 - TaxCalculatorService — IVA simple (configurable por tenant) [IMPLEMENTADO]
 - ComprobanteService — calcula importes en servidor y persiste comprobante (jsonb) [IMPLEMENTADO]
@@ -221,10 +226,8 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 - Test de concurrencia: 5 requests simultáneos → correlativos consecutivos y sin duplicados; validado también con 20 simultáneos y con 2 tenants en paralelo [IMPLEMENTADO]
 - TenantConfigClient — llama a MS-1 para obtener PorcentajeIva [IMPLEMENTADO]
 
-**No implementado (PLANIFICADO / SIMULADO):**
+**No implementado (PLANIFICADO):**
 - `sucursal_id` en el comprobante — MS-1 ya expone `GET`/`POST /sucursales`, pero falta la columna en el modelo de MS-2
-- `POST /dte/solicitar-folio` — integración simulada con entidad fiscal (SII)
-- `POST /dte/emitir` — emisión de boleta/factura electrónica
 - `GET /dte/{id}/estado` — estado de DTE
 - `GET /reportes/declaracion-fiscal` — reportes fiscales
 - IVA compuesto en cascada
@@ -282,6 +285,7 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 - `GET /ventas/turno/{turnoId}` — ventas por turno [IMPLEMENTADO]
 - `PATCH /ventas/{id}/metodo-pago` — cambia método de pago (`EFECTIVO`/`TARJETA`) en venta `PENDIENTE` [IMPLEMENTADO]
 - `POST /ventas/{id}/cobrar` — valida que la venta tenga método de pago EFECTIVO (rechaza TARJETA o MIXTO con 400 Bad Request según S2-004), valida `monto_recibido` ≥ total, y confirma venta, pago y `sale.completed` pendiente en una transacción [IMPLEMENTADO]
+- Al completar efectivo o tarjeta, `DteClient` reenvía el JWT a MS-2 y vincula `documento_id`; un fallo fiscal no bloquea ni revierte la venta [IMPLEMENTADO]
 - VentaService con métodos `CompletarAsync` y `AnularAsync` [IMPLEMENTADO en service]
 - OutboxPublisherWorker y KafkaProducerService — publicación automática con lease, reintento y cancelación limpia [IMPLEMENTADO]
 - PaymentGatewayClient — adaptador HTTP con URL/timeout configurables, idempotencia, payload seguro y consulta de estado tras timeout sin repetir la autorización; conectado a `POST /ventas/{id}/cobrar-tarjeta` [IMPLEMENTADO]
@@ -328,7 +332,7 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 | # | Funcionalidad | RN/RF afectado | Gravedad |
 |---|---------------|----------------|----------|
 | 1 | Endpoint de anulación expuesto con contrato S2-091; UI pendiente; reversa simulada S2-093 implementada | RF-22 | Backend S2-092 implementado |
-| 2 | Emisión simulada de DTE (boleta/factura) en MS-2 | RN-03, RF-08, TC-08/09 | 🔴 Crítica |
+| 2 | Consulta/reintento y presentación frontend del DTE simulado | RN-03, RF-08, TC-10/11 | 🟠 Alta |
 | 3 | FEFO en recepción e inventario en MS-4 | RN-05, RF-10, WI-04/05 | 🟠 Alta |
 | 4 | Integración de hardware físico real (balanza serial, PINPad bancario, impresora/cajón ESC/POS) | RF-15, RN-02 | 🟠 Bloqueo físico explícito |
 | 5 | Endpoint `POST /auth/refresh` | RF-01 | 🟠 Alta |
