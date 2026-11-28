@@ -7,7 +7,7 @@ namespace WarehouseInventoryService.Data;
 /// TI3-256 / TI3-257: Seed inicial de stock en MS-4 para los 30 productos variados
 /// del catálogo (frutas, carnes, lácteos, snacks).
 /// TI3-257: Cada producto recibe una cantidad aleatoria entre 10 y 100 unidades,
-/// stock_minimo = 5. Se usa Random con semilla fija (42) para reproducibilidad.
+/// stock_minimo = 5 y dos lotes FEFO. Se usa Random con semilla fija (42).
 /// </summary>
 public static class SeedData
 {
@@ -67,35 +67,58 @@ public static class SeedData
     };
 
     /// <summary>
-    /// Inicializa el seed de stock para los 30 productos del catálogo.
-    /// Es idempotente: si ya existen registros de stock del tenant demo, no hace nada.
+    /// Inicializa el stock y los lotes de demostración para los 30 productos del catálogo.
+    /// Es idempotente y completa lotes faltantes en una base de desarrollo existente.
     /// TI3-257: Cantidad aleatoria entre 10 y 100 unidades, stock_minimo = 5.
     /// </summary>
     public static void Initialize(WarehouseDbContext context)
     {
-        if (context.Stocks.IgnoreQueryFilters().Any(s => s.TenantId == DemoTenantId))
-        {
-            return;
-        }
-
-        // Semilla fija para que el seed sea reproducible en cualquier entorno
         var random = new Random(RandomSeed);
+        var stocks = context.Stocks.IgnoreQueryFilters()
+            .Where(s => s.TenantId == DemoTenantId && s.SucursalId == DemoSucursalId)
+            .ToDictionary(s => s.ProductoId);
 
         foreach (var productoId in ProductoIds)
         {
-            // TI3-257: cantidad aleatoria entre 10 y 100 (incluyendo ambos extremos)
             var cantidadInicial = random.Next(10, 101);
-
-            context.Stocks.Add(new Stock
+            if (!stocks.TryGetValue(productoId, out var stock))
             {
-                ProductoId = productoId,
-                SucursalId = DemoSucursalId,
-                TenantId = DemoTenantId,
-                CantidadActual = cantidadInicial,
-                StockMinimo = StockMinimoDefault
-            });
+                stock = new Stock
+                {
+                    ProductoId = productoId,
+                    SucursalId = DemoSucursalId,
+                    TenantId = DemoTenantId,
+                    CantidadActual = cantidadInicial,
+                    StockMinimo = StockMinimoDefault
+                };
+                context.Stocks.Add(stock);
+            }
+
+            var tieneLotes = context.Lotes.IgnoreQueryFilters().Any(l =>
+                l.TenantId == DemoTenantId &&
+                l.SucursalId == DemoSucursalId &&
+                l.ProductoId == productoId);
+            if (tieneLotes || stock.CantidadActual <= 0)
+            {
+                continue;
+            }
+
+            var loteProximo = decimal.Floor(stock.CantidadActual / 2);
+            context.Lotes.AddRange(
+                CrearLote(productoId, loteProximo, 30, "Exhibición demo"),
+                CrearLote(productoId, stock.CantidadActual - loteProximo, 90, "Bodega demo"));
         }
 
         context.SaveChanges();
     }
+
+    private static Lote CrearLote(Guid productoId, decimal cantidad, int diasVencimiento, string ubicacion) => new()
+    {
+        ProductoId = productoId,
+        SucursalId = DemoSucursalId,
+        TenantId = DemoTenantId,
+        Cantidad = cantidad,
+        FechaVencimiento = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(diasVencimiento),
+        Ubicacion = ubicacion
+    };
 }

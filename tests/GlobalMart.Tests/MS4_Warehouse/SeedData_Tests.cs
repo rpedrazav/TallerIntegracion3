@@ -193,6 +193,52 @@ public class SeedData_Tests : IDisposable
 
         // Assert
         _warehouseContext.Stocks.IgnoreQueryFilters().Count().Should().Be(30);
+        _warehouseContext.Lotes.IgnoreQueryFilters().Count().Should().Be(60);
+    }
+
+    [Fact]
+    public void WarehouseSeedData_CreaDosLotesPorProducto_CuyaSumaCoincideConStock()
+    {
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext);
+
+        var stocks = _warehouseContext.Stocks.IgnoreQueryFilters().ToList();
+        var lotes = _warehouseContext.Lotes.IgnoreQueryFilters().ToList();
+
+        lotes.Should().HaveCount(60);
+        foreach (var stock in stocks)
+        {
+            var lotesDelProducto = lotes.Where(l =>
+                l.ProductoId == stock.ProductoId &&
+                l.SucursalId == stock.SucursalId &&
+                l.TenantId == stock.TenantId).ToList();
+            lotesDelProducto.Should().HaveCount(2);
+            lotesDelProducto.Select(l => l.FechaVencimiento).Should().OnlyHaveUniqueItems();
+            lotesDelProducto.Sum(l => l.Cantidad).Should().Be(stock.CantidadActual);
+        }
+    }
+
+    [Fact]
+    public void WarehouseSeedData_ConStockExistente_AgregaLotesSinSobrescribirCantidad()
+    {
+        var productoId = WarehouseInventoryService.Data.SeedData.ProductoIds[0];
+        _warehouseContext.Stocks.Add(new WarehouseInventoryService.Models.Stock
+        {
+            ProductoId = productoId,
+            SucursalId = WarehouseInventoryService.Data.SeedData.DemoSucursalId,
+            TenantId = WarehouseInventoryService.Data.SeedData.DemoTenantId,
+            CantidadActual = 12,
+            StockMinimo = 3
+        });
+        _warehouseContext.SaveChanges();
+
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext);
+
+        var stock = _warehouseContext.Stocks.IgnoreQueryFilters().Single(s => s.ProductoId == productoId);
+        stock.CantidadActual.Should().Be(12);
+        stock.StockMinimo.Should().Be(3);
+        _warehouseContext.Lotes.IgnoreQueryFilters()
+            .Where(l => l.ProductoId == productoId)
+            .Sum(l => l.Cantidad).Should().Be(12);
     }
 
     /// <summary>
