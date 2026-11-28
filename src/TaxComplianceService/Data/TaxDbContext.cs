@@ -59,6 +59,7 @@ public class TaxDbContext : DbContext
 
             // Índice para búsqueda de documentos por tenant y número de folio
             e.HasIndex(d => new { d.TenantId, d.Numero }).IsUnique();
+            e.HasIndex(d => new { d.TenantId, d.VentaId }).IsUnique();
 
             e.HasOne(d => d.ConfiguracionFiscal)
              .WithMany(c => c.Documentos)
