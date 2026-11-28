@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTenantStore } from '../store/useTenantStore';
@@ -6,7 +6,7 @@ import { canAccessAdmin } from '../utils/adminAccess';
 
 export default function AppLayout() {
   const { logout, token, loading } = useAuth();
-  const { esAdmin, setToken } = useTenantStore();
+  const { esAdmin, tenantNombre, setToken } = useTenantStore();
   const navigate = useNavigate();
 
   React.useEffect(() => {
@@ -16,7 +16,6 @@ export default function AppLayout() {
   const handleLogout = async () => {
     await logout();
     localStorage.removeItem('token');
-    localStorage.removeItem('tenant');
     useTenantStore.getState().clear();
     navigate('/login', { replace: true });
   };
@@ -40,12 +39,14 @@ export default function AppLayout() {
             <Link to="/pos" style={{ color: 'var(--color-on-primary)', textDecoration: 'none', fontWeight: 500, opacity: 0.9, transition: 'opacity 0.2s' }} onMouseOver={(e) => e.currentTarget.style.opacity = '1'} onMouseOut={(e) => e.currentTarget.style.opacity = '0.9'}>Punto de Venta</Link>
             <Link to="/abrir-turno" style={{ color: 'var(--color-on-primary)', textDecoration: 'none', fontWeight: 500, opacity: 0.9, transition: 'opacity 0.2s' }} onMouseOver={(e) => e.currentTarget.style.opacity = '1'} onMouseOut={(e) => e.currentTarget.style.opacity = '0.9'}>Abrir Turno</Link>
             <Link to="/cerrar-turno" style={{ color: 'var(--color-on-primary)', textDecoration: 'none', fontWeight: 500, opacity: 0.9, transition: 'opacity 0.2s' }} onMouseOver={(e) => e.currentTarget.style.opacity = '1'} onMouseOut={(e) => e.currentTarget.style.opacity = '0.9'}>Cerrar Turno</Link>
+            <Link to="/ventas-turno" style={{ color: 'var(--color-on-primary)', textDecoration: 'none', fontWeight: 500, opacity: 0.9, transition: 'opacity 0.2s' }} onMouseOver={(e) => e.currentTarget.style.opacity = '1'} onMouseOut={(e) => e.currentTarget.style.opacity = '0.9'}>Ventas del turno</Link>
             {canAccessAdmin(esAdmin) && (
               <Link to="/admin" style={{ color: 'var(--color-on-primary)', textDecoration: 'none', fontWeight: 500, opacity: 0.9, transition: 'opacity 0.2s' }}>Volver a administración</Link>
             )}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          {tenantNombre && <span style={{ fontWeight: 700 }}>{tenantNombre}</span>}
           <span style={{ fontWeight: 500 }}>{esAdmin ? 'Administrador' : 'Caja'}</span>
           <button 
             onClick={handleLogout}

@@ -5,8 +5,8 @@ titulo: Matriz Integral de Rutas, Puertos y Endpoints
 estado: implementado
 fuentes: [Docker/config/kong.yaml, src/*/Controllers/*.cs, src/*/Properties/launchSettings.json, globalmart-frontend/src/, new-ingresses.yaml]
 verificado_contra_codigo: true
-ultima_revision: 2026-10-27
-depende_de: [ms1-identity, ms2-tax, ms3-catalog, ms4-warehouse, ms5-pos, kong]
+ultima_revision: 2026-11-24
+depende_de: [ms1-identity, ms2-tax, ms3-catalog, ms4-inventory, ms5-pos, kong]
 publica: []
 consume: []
 reglas: [RN-01, RN-06, RN-07]
@@ -25,10 +25,10 @@ MS-4 añade `GET /stock`, `POST /stock/ajuste` y `GET /health`. El frontend usa 
 
 | Servicio | Nombre en Kong / Docker | Puerto Host Dev (`launchSettings.json`) | Puerto Interno Contenedor | Puerto Kong Gateway | Base URL Remota Dev |
 |---|---|---|---|---|---|
-| **MS-1 Tenant & Identity** | `tenant-identity-service` | `5124` (HTTP) / `7206` (HTTPS) | `5001` / `8080` | `8000` (`/api/auth`, `/api/users`, `/api/tenants`) | `https://auth-rpedraza.dev.censei.cl` |
-| **MS-2 Tax & Compliance** | `tax-compliance-service` | `5239` (HTTP) / `7062` (HTTPS) | `5002` / `8080` | N/A (Consumo interno vía MS-5) | N/A |
-| **MS-3 Catalog & Pricing** | `catalog-pricing-service` | `5203` (HTTP) / `7250` (HTTPS) | `5003` / `8080` | `8000` (`/api/products`, `/api/categories`, `/api/prices`) | `https://catalog-rpedraza.dev.censei.cl` |
-| **MS-4 Warehouse & Inventory**| `warehouse-inventory-service`| `5205` (HTTP) / `7019` (HTTPS) | `5004` / `8080` | N/A (eventos Kafka desactivados en clúster sin broker) | `https://inventory-rpedraza.dev.censei.cl` |
+| **MS-1 Tenant & Identity** | `tenant-identity-service` | `5124` (HTTP) / `7206` (HTTPS) | `5001` / `8080` | `8000` (`/api/auth`, `/api/users`, `/api/v1/users`, `/api/tenants`, `/api/sucursales`) | `https://auth-rpedraza.dev.censei.cl` |
+| **MS-2 Tax & Compliance** | `tax-compliance-service` | `5239` (HTTP) / `7062` (HTTPS) | `5002` / `8080` | `8000` (`/api/tax`, `/api/comprobantes`) | Interno K8s (`http://taxcomplianceservice`) |
+| **MS-3 Catalog & Pricing** | `catalog-pricing-service` | `5203` (HTTP) / `7250` (HTTPS) | `5003` / `8080` | `8000` (`/api/products`, `/api/categories`, `/api/prices`, `/api/promotions`) | `https://catalog-rpedraza.dev.censei.cl` |
+| **MS-4 Warehouse & Inventory**| `warehouse-inventory-service`| `5205` (HTTP) / `7019` (HTTPS) | `5004` / `8080` | `8000` (`/api/stock`) | `https://inventory-rpedraza.dev.censei.cl` |
 | **MS-5 POS & Cart** | `pos-cart-service` | `5000` (HTTP Kestrel default) | `5005` / `8080` | `8000` (`/api/turnos`, `/api/ventas`) | `https://pos-rpedraza.dev.censei.cl` |
 | **MS-6 Supply Chain** | `supply-chain-service` | `[PLANIFICADO]` | `5006` / `8080` | `[PLANIFICADO]` | `[PLANIFICADO]` |
 | **MS-7 Analytics & Notif.** | `analytics-notification-service` | `5127` (HTTP) / `7209` (HTTPS) | `5007` / `8080` | `[PLANIFICADO]` | `[PLANIFICADO]` |
@@ -84,6 +84,7 @@ Los Ingress remotos de MS-1, MS-3 y MS-5 usan el secreto TLS `globalmart-dev-tls
 | Agregar Ítem a Venta | `POST` | `ventas/{id}/items`, `api/ventas/{id}/items` | `/api/ventas` | ✅ JWT (RN-01, RN-06) | `src/api/client.ts` (`posApi.addSaleItem`), `Pos.tsx` |
 | Actualizar Ítem en Venta | `PUT` | `ventas/{id}/items/{itemId}`, `api/ventas/{id}/items/{itemId}` | `/api/ventas` | ✅ JWT (RN-01, RN-06) | `src/api/client.ts` (`posApi.updateSaleItem`), `Pos.tsx` |
 | Eliminar Ítem de Venta | `DELETE` | `ventas/{id}/items/{itemId}`, `api/ventas/{id}/items/{itemId}` | `/api/ventas` | ✅ JWT (RN-01, RN-06) | `src/api/client.ts` (`posApi.deleteSaleItem`), `Pos.tsx` |
+| Cambiar Método de Pago | `PATCH` | `ventas/{id}/metodo-pago`, `api/ventas/{id}/metodo-pago` | `/api/ventas` | ✅ JWT (RN-01, venta PENDIENTE) | `posApi.changeSaleMethod`, `Pos.tsx` |
 | Cobrar en Efectivo | `POST` | `ventas/{id}/cobrar`, `api/ventas/{id}/cobrar` | `/api/ventas` | ✅ JWT (RN-01) | `src/api/client.ts`, `Pos.tsx` |
 | Cobrar con Tarjeta | `POST` | `ventas/{id}/cobrar-tarjeta`, `api/ventas/{id}/cobrar-tarjeta` | `/api/ventas` | ✅ JWT (RN-01, RN-02, RN-06) | `posApi.chargeCard`, `Pos.tsx` |
 | Consultar Intento de Tarjeta | `GET` | `ventas/{id}/intento-tarjeta`, `api/ventas/{id}/intento-tarjeta` | `/api/ventas` | ✅ JWT del cajero y tenant de la venta | `posApi.cardAttemptStatus`, `Pos.tsx` |

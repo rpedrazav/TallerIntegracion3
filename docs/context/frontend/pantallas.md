@@ -5,7 +5,7 @@ titulo: Pantallas del Frontend — GlobalMart OS
 estado: parcial
 fuentes: [globalmart-frontend/src/pages/, globalmart-frontend/src/components/, globalmart-frontend/src/api/client.ts, globalmart-frontend/src/hardware/scale-cart.ts, globalmart-frontend/src/payments/SimulatedTerminalAdapter.ts, globalmart-frontend/src/payments/terminal-ipc.ts, globalmart-frontend/src/payments/synchronizeCardPayment.ts, globalmart-frontend/src/preload.ts, globalmart-frontend/tests/scale-main-preload.integration.test.cjs, globalmart-frontend/tests/user-edit.test.cjs, globalmart-frontend/tests/user-deactivation.test.cjs, globalmart-frontend/e2e/admin-flows.spec.ts, globalmart-frontend/e2e/productos-admin.spec.ts, globalmart-frontend/e2e/weight-cart.spec.ts, globalmart-frontend/tests/terminal-port.test.cjs, globalmart-frontend/tests/terminal-ipc.test.cjs, globalmart-frontend/tests/synchronized-card-payment.test.cjs]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-18
+ultima_revision: 2026-11-27
 depende_de: [estructura, ms1-identity, ms5-pos, guia-estilo]
 publica: []
 consume: []
@@ -21,26 +21,29 @@ El flujo ADMIN, la creación de cajero con datos copiables, el ajuste de inventa
 
 > Estado real de las pantallas implementadas en el frontend Electron + React.
 
+**TI3-802 — Recepción de mercadería [IMPLEMENTADO]:** en `/admin/inventario`, el rol activo ADMIN ve un formulario con producto y sucursal activos, cantidad, vencimiento y ubicación opcional. Envía un único `POST /api/recepciones` con Bearer y, tras el 201, vuelve a consultar `GET /api/stock?sucursal_id=…`. Si falla esa lectura, «Recepción registrada» permanece visible y el reintento solo ejecuta el GET. Los errores de envío 400/401/403/404/503 y red conservan los datos. Playwright aprobó 17/17 con fixtures HTTP, incluidos nueve casos de recepción. [Evidencia](../../qa/TI3-802/reporte.md).
+
 Los clientes tipados en `src/api/client.ts` cubren login (MS-1), catálogo del POS (MS-3) y turnos (MS-5). Centralizan las URL, el JWT y el timeout de 15 s. En peticiones protegidas, un 401 cierra la sesión y redirige al login [IMPLEMENTADO].
 
 ## Login.tsx [IMPLEMENTADO]
 
 ```
-Pantalla de inicio de sesión con 3 campos:
-  - Tenant ID (GUID)
+Pantalla de inicio de sesión con 3 campos (S3-097):
+  - Código de minimarket (ej: demo, donpepe); sin valor por defecto
   - Email
   - Contraseña
 
 Al enviar:
   → POST /auth/login mediante identityApi.login
-  → Si exitoso: await window.api.setToken(token) → navigate('/pos')
-  → Si error: muestra mensaje de error
+  → Si exitoso: await window.api.setToken(token) → navigate('/admin' o '/pos' según active_role)
+  → Si error (400/401): «Credenciales o código de minimarket incorrectos.»
 
 Valores pre-llenados para desarrollo:
   - Email: cajero@demo.cl
-  - Password: (ver seed en [[como-ejecutar]])
-  - Tenant ID: aaaaaaaa-0000-0000-0000-000000000001
+  - Password y códigos: ver seed en [[como-ejecutar]]
 ```
+
+La cabecera del POS (`AppLayout`) y la del Admin (`AdminLayout`) muestran el nombre del minimarket (`tenant_nombre` del JWT, guardado por `useTenantStore`) en vez del GUID [IMPLEMENTADO].
 
 La URL base de MS-1 está en `src/api/client.ts`.
 
@@ -146,6 +149,24 @@ La búsqueda del POS consulta `GET /products/search` por nombre o código parcia
 //   - E2E: e2e/electron/cierre-turno.integrated.spec.ts (S3-029, caso docs/qa/S3-006). S3-036 extiende este mismo <dialog>, no crea otro.
 ```
 
+## VentasTurnoPage.tsx — TI3-763 [IMPLEMENTADO]
+
+```typescript
+// Ventas del turno con acción Anular solo para ADMIN. Ruta: /ventas-turno (AuthRoute, enlace en AppLayout y AdminDashboard)
+//   - CAJERO: posApi.activeShift → posApi.salesByShift; no ve botón Anular
+//   - ADMIN (active_role === 'ADMIN'): posApi.openShifts (GET /api/turnos/abiertos) elige turno → salesByShift
+//   - Botón Anular solo en ventas COMPLETADA → <dialog> con motivo obligatorio → posApi.anularVenta (POST /api/ventas/{id}/anular) → recarga la lista (venta ANULADA)
+//   - S3-013: errores por `codigo`, con mensajes distintos de rechazo, incertidumbre, turno cerrado y venta no encontrada/sin acceso. Se conservan en el diálogo y al cerrarlo.
+//   - Refresca el estado desde MS-5 tras cada intento; si falla la lectura, oculta filas desactualizadas y avisa. No infiere anulación ni reembolso.
+//   - 401 conserva la salida al login del interceptor compartido; se bloquean doble envío y cierre durante la solicitud.
+//   - E2E con mocks: e2e/ventas-turno.spec.ts. Evidencia: docs/qa/TI3-763/reporte.md
+//   - S3-038 refuerza ADMIN, CAJERO (incluido 403 con sesión cambiada) y TARJETA rechazada; estado e importe tras recargar. 25/25 con API simulada: docs/qa/S3-038/reporte.md
+```
+
+## AdminMinimarkets.tsx — S3-098 [IMPLEMENTADO]
+
+`/admin/minimarkets`, solo para `SUPER_ADMIN`: tabla de minimarkets (nombre, código, estado, fecha) y formulario de alta (nombre, código de acceso, correo y contraseña inicial del ADMIN). Flujo: botón «Crear minimarket» → `crear` → `tenantsApi.create` (`api/client.ts`, cliente MS-1 protegido) → Kong `/api/tenants` → `TenantConfigController.Crear` → `TenantRepository.CreateWithAdminAsync` → `TenantDbContext`. Muestra el 400/403/409 de MS-1. Tras el login, `rutaInicial` (`utils/adminAccess.ts`) lleva a SUPER_ADMIN a esta pantalla y `AdminLayout` le muestra solo el enlace «Minimarkets» (sin «Ir al punto de venta»); un ADMIN no ve la opción. Pruebas: `e2e/minimarkets.spec.ts` (3 casos) y `tests/admin-access.test.cjs`. Verificado además por HTTP a través de Kong local: alta 201, login inmediato del nuevo ADMIN, 403 para ADMIN y 401 sin JWT.
+
 ## Admin.tsx [PARCIAL]
 
 Ruta `/admin`. Panel de administración con pestañas ("Usuarios" y "Configuración del Tenant"):
@@ -156,11 +177,13 @@ Ruta `/admin`. Panel de administración con pestañas ("Usuarios" y "Configuraci
 
 **Contrato de acceso TI3-672 / TI3-675 [IMPLEMENTADO]:** `AppLayout` y `AdminRoute` consumen `esAdmin` desde `useTenantStore`, que reconoce los claims `active_role`/`roles` con valor `ADMIN` o `SUPER_ADMIN`. La misma guarda protege `/admin/*` y `/admin/productos`. ADMIN/SUPER_ADMIN acceden a las funciones administrativas; CAJERO no recibe su contenido y ve el mensaje **Acceso denegado** después de resolver la sesión, sin falso rechazo durante la carga. MS-1 mantiene `403` como defensa. La prueba Node `ADMIN y SUPER_ADMIN acceden a Administración y CAJERO no` cubre la regla compartida, sin navegador.
 
-La UI expone edición de email y baja lógica; todavía no expone reactivación. MS-1 dispone de PUT y DELETE lógico. Su contrato actual contempla `400` por datos inválidos o autodesactivación según la operación, `401` sin autenticación, `403` para rol no autorizado, `404` para usuario inexistente o de otro tenant y `409` por email duplicado en edición.
+La UI expone edición de email, baja lógica y reactivación. MS-1 dispone de PUT, DELETE lógico y `POST /users/{id}/reactivate`. Su contrato actual contempla `400` por datos inválidos o autodesactivación según la operación, `401` sin autenticación, `403` para rol no autorizado, `404` para usuario inexistente o de otro tenant y `409` por email duplicado en edición.
 
 **Edición de usuario:** `GET /users` aún no entrega `sucursalId` y el modal de edición muestra solo email. El backend conserva la asignación existente cuando se omite `sucursalId`; la creación sí admite sucursal inicial. Para usuarios inactivos, la tabla anuncia la edición como deshabilitada, `Admin.tsx` impide abrir/enviar el flujo y el modal no presenta controles editables. `/admin/roles` mantiene visibles esas cuentas, muestra su estado y bloquea controles y handler de guardado. Este bloqueo es solo frontend: MS-1 continúa aceptando PUT y asignación de roles sobre registros inactivos.
 
 **Baja lógica:** tras un DELETE 204, la pantalla conserva la fila con `activo=false`, bloquea inmediatamente edición y roles, y `GET /users` vuelve a incluir el usuario inactivo al recargar. No existe vista/API de auditoría consultable.
+
+**TI3-800 — Reactivación:** los usuarios inactivos muestran **Reactivar**. La pantalla envía `POST /users/{id}/reactivate` con el JWT existente y, solo ante 204, cambia esa misma fila a `activo=true` sin recargar ni alterar las demás. Durante la solicitud muestra **Reactivando…**, bloquea envíos duplicados y, al terminar, vuelve a habilitar Editar y Desactivar. Los errores 401, 403, 404 y de red conservan la fila inactiva. Pruebas Node: 13/13 con exit code 0; Playwright administrativo: 22 escenarios mostraron `ok`, pero el runner fue interrumpido porque su servidor local no terminó, por lo que se clasifica como PASS REPORTADO. [Evidencia](../../qa/TI3-800/reporte.md).
 
 ### TI3-735 / S2-104 — accesibilidad de formularios administrativos [IMPLEMENTADO]
 
@@ -189,20 +212,33 @@ Creación y edición conservan el modal ante error y muestran mensajes comprensi
 ## BarcodeInput.tsx [IMPLEMENTADO]
 
 ```typescript
-// Componente con debounce para búsqueda de productos
-// Recibe: onSearch callback
-// El debounce evita múltiples llamadas al escribir rápido
-// Actualmente onSearch solo hace console.log (sin llamar MS-3)
+// Componente con debounce para búsqueda y escaneo de productos en el POS
+// Recibe: onSearch (Enter / escáner -> lookup exacto + fallback search), onTyping (búsqueda incremental) y clearSignal
+// Conectado a MS-3 mediante catalogApi en Pos.tsx
 ```
 
 ## CartItem.tsx [IMPLEMENTADO]
 
 ```typescript
-// Componente que muestra un ítem del carrito
-// Props: ProductItem { id, name, price, quantity }
-// Permite cambiar cantidad y eliminar ítem (estado local en Pos.tsx)
-// Sin integración con API de MS-5
+// Componente que muestra un ítem del carrito (borrador local o venta PENDIENTE de MS-5)
+// Soporta productos unitarios y de peso variable (3 decimales en kg, solo lectura manual)
+// Delega cambios de cantidad y eliminación a Pos.tsx, que sincroniza en serie con MS-5
 ```
+
+## VentasTurnoPage.tsx [IMPLEMENTADO]
+
+Pantalla para consultar el historial de ventas del turno y realizar anulaciones:
+- Muestra lista de ventas con ID, método de pago, monto total y estado.
+- Las ventas en estado `ANULADA` se muestran con un badge distintivo de peligro (`--color-danger-bg`, `--color-danger-text`, `--color-danger`), conservan el total original y no exponen la acción Anular.
+- Para rol `ADMIN`, ventas en estado `COMPLETADA` muestran acción "Anular" con diálogo modal que exige motivo obligatorio (1–500 caracteres).
+- Para rol `CAJERO`, la acción Anular permanece completamente oculta.
+
+## CuadreCaja.tsx [IMPLEMENTADO]
+
+Componente de arqueo de caja integrado en `CerrarTurnoPage`:
+- Consulta el efectivo esperado del turno a MS-5 (`POST /api/turnos/cuadre`).
+- Explicita al usuario que el cálculo suma los pagos en efectivo completados y excluye automáticamente las ventas anuladas.
+- Compara el efectivo esperado con el monto declarado de la gaveta calculando la diferencia exacta (sobrante / faltante).
 
 ## Pantallas diseñadas (PLANIFICADAS)
 
@@ -212,14 +248,14 @@ Según diagramas `diagramas/rodrigo/`:
 - R3: Component Tree (árbol de componentes React)
 - R4: State Management (gestión de estado)
 
-Pantallas no implementadas:
-- Cierre de Turno y Cuadre de Caja (PC-04)
-- Dashboard de ventas
-- Gestión de inventario
-- Programa de lealtad
+Pantallas no implementadas (Sprints posteriores):
+- Dashboard de ventas (MS-7)
+- Pantalla de lotes por vencer y gestión avanzada de inventario (MS-4)
+- Programa de lealtad (MS-8)
 
 ## Conexiones
 - Estructura: [[estructura]]
+- Mapeo de responsabilidades POS y Cierre (TI3-759): [mapeo-responsabilidades-pos-cierre](mapeo-responsabilidades-pos-cierre.md)
 - Guía visual aprobada: [[guia-estilo]]
 - Auth: [[auth-y-roles]]
 - Diagramas UI: [[indice-diagramas]]

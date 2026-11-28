@@ -3,9 +3,9 @@ id: ms4-inventory
 tipo: microservicio
 titulo: MS-4 · Warehouse & Inventory Service
 estado: parcial
-fuentes: [src/WarehouseInventoryService/, src/WarehouseInventoryService/Repositories/StockRepository.cs, tests/GlobalMart.Tests/MS4_Warehouse/, tests/GlobalMart.IntegrationTests/StockConsumerIntegrationTests.cs, docs/qa/fefo-consumer/reporte.md, Docker/docker-compose.yml]
+fuentes: [src/WarehouseInventoryService/, src/WarehouseInventoryService/Repositories/StockRepository.cs, src/WarehouseInventoryService/Data/SeedData.cs, tests/GlobalMart.Tests/MS4_Warehouse/, tests/GlobalMart.IntegrationTests/StockConsumerIntegrationTests.cs, scripts/e2e-fefo.mjs, docs/qa/fefo-consumer/reporte.md, docs/qa/S3-056/reporte.md, Docker/docker-compose.yml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-20
+ultima_revision: 2026-11-28
 depende_de: [ms5-pos]
 publica: [sale.completed.error]
 consume: [sale.completed]
@@ -13,9 +13,13 @@ reglas: [RN-04, RN-05, RF-09, RF-10, WI-04, WI-05, WI-13, WI-14]
 ---
 # MS-4 · Warehouse & Inventory Service
 
+## S3-100 — Stock agregado sin lotes
+
+[IMPLEMENTADO Y PROBADO UNITARIAMENTE] `StockRepository.Descontar` permite descontar el agregado cuando no existen lotes del mismo producto, tenant y sucursal. Si existen lotes, incluso agotados, su cantidad debe alcanzar y se conserva FEFO. `SaleEventProcessor` ya registra movimiento VENTA y EventId junto con el descuento en un único SaveChanges; un duplicado no vuelve a descontar. Esta regla precisa las referencias históricas a lotes insuficientes: ausencia de lotes permite usar el agregado; existencia de lotes insuficientes mantiene TransientFailure. Regresión MS-4: 52/52 con EF InMemory; Kafka/PostgreSQL y clúster para este cambio [NO VERIFICADOS]. [Evidencia](../../qa/S3-100/reporte.md).
+
 ## Administración de stock (2026-10-27)
 
-`GET /stock?sucursal_id=` lista existencias del tenant. `POST /stock/ajuste` exige ADMIN o REPONEDOR, valida cantidad no negativa y cuatro decimales, comprueba producto en MS-3 y sucursal activa en MS-1 con el JWT original, y registra el delta en `MovimientoStock`. `GET /health` comprueba disponibilidad HTTP. JWT usa issuer/audience/firma compatibles con MS-1. Pruebas de integración PostgreSQL de ajuste y aislamiento de tenant aprobadas. En `student-rpedraza`, MS-4 está desplegado y probó ajuste/listado remoto, 401 sin JWT, 403 para CAJERO y 400 para cantidad negativa. `warehouse_db` es una base independiente en el PostgreSQL existente del POS porque el clúster agotó su cuota global de PVC y la cuota de servicios del namespace. Allí no hay broker Kafka: `Kafka__Enabled=false` desactiva el consumidor y la sincronización de stock por eventos queda [NO VERIFICADO].
+`GET /stock?sucursal_id=` y `GET /stock/{productId}` listan existencias del tenant mediante `StockRepository`. Cuando hay lotes del producto y sucursal, `CantidadActual` se calcula como su suma disponible; si todavía no existe ningún lote, conserva el agregado para compatibilidad con stock histórico. `POST /stock/ajuste` exige ADMIN o REPONEDOR, valida cantidad no negativa y cuatro decimales, comprueba producto en MS-3 y sucursal activa en MS-1 con el JWT original, y registra el delta en `MovimientoStock`. `GET /health` comprueba disponibilidad HTTP. JWT usa issuer/audience/firma compatibles con MS-1. Pruebas de integración PostgreSQL de ajuste y aislamiento de tenant aprobadas. En `student-rpedraza`, MS-4 está desplegado y probó ajuste/listado remoto, 401 sin JWT, 403 para CAJERO y 400 para cantidad negativa. `warehouse_db` es una base independiente en el PostgreSQL existente del POS porque el clúster agotó su cuota global de PVC y la cuota de servicios del namespace. Allí no hay broker Kafka: `Kafka__Enabled=false` desactiva el consumidor y la sincronización de stock por eventos queda [NO VERIFICADO].
 
 > Gestiona stock y lotes por sucursal. La recepción, consulta de lotes por vencer y descuento FEFO de ventas están implementados; mermas y alertas siguen pendientes.
 
@@ -30,7 +34,7 @@ src/WarehouseInventoryService/
 │   └── SeedController.cs            ← POST /seed (solo Development)
 ├── Data/
 │   ├── WarehouseDbContext.cs
-│   ├── SeedData.cs               ← Seed de stock sincronizado con catálogo
+│   ├── SeedData.cs               ← Seed Development de stock y dos lotes FEFO por producto
 │   └── Migrations/
 │       ├── 20260913033948_InitialCreate_Warehouse.cs
 │       ├── 20260927195722_AddEventosKafkaProcesados.cs
@@ -53,13 +57,13 @@ src/WarehouseInventoryService/
 
 | Método | Ruta | Auth | Estado |
 |--------|------|------|--------|
-| GET | `/stock/{productId}?sucursal_id=` | JWT | [IMPLEMENTADO] |
+| GET | `/stock/{productId}?sucursal_id=` (alias `/api/stock/{productId}`) | JWT | [IMPLEMENTADO] |
 | GET | `/stock?sucursal_id=` | JWT | [IMPLEMENTADO] |
 | POST | `/stock/ajuste` | JWT + ADMIN/REPONEDOR | [IMPLEMENTADO] |
-| POST | `/recepciones` | JWT + ADMIN/REPONEDOR | [IMPLEMENTADO Y PROBADO LOCALMENTE] |
+| POST | `/recepciones` y `/api/recepciones` | JWT + ADMIN/REPONEDOR | [IMPLEMENTADO; ALIAS HTTP VERIFICADO DIRECTAMENTE] |
 | GET | `/lotes?porVencer=&sucursal_id=` | JWT + ADMIN/REPONEDOR | [IMPLEMENTADO EN CÓDIGO] |
 | POST | `/seed` | JWT + ADMIN del tenant demo (solo Development) | [IMPLEMENTADO] TI3-258 |
-| GET | `/health` | Público | [IMPLEMENTADO] |
+| GET | `/health` | Público (`/health`) | [IMPLEMENTADO] |
 
 ### No implementados
 - `POST /mermas` — registrar merma [PLANIFICADO]
@@ -92,7 +96,7 @@ Request:
 
 HTTP 201 devuelve `id`, `productoId`, `sucursalId`, `cantidad`, `fechaVencimiento` y `ubicacion`; no expone `tenantId`. `RecepcionService` abre una transacción serializable, crea `Lote`, suma `Stock.CantidadActual` y agrega un `MovimientoStock` positivo de tipo `RECEPCION`. Un único `SaveChanges` precede al commit; cualquier fallo descarta las tres mutaciones.
 
-Flujo backend: `RecepcionesController → RecepcionValidator → RecepcionService → WarehouseDbContext`. No existe todavía una pantalla frontend de recepciones.
+Flujo backend: `RecepcionesController → RecepcionValidator → RecepcionService → WarehouseDbContext`. Desde TI3-802, `/api/recepciones` usa la misma acción que la ruta original `/recepciones` para admitir el prefijo `/api` del cliente de Admin. Ambas rutas conservan JWT, roles ADMIN/REPONEDOR, DTO, validaciones, respuesta y transacción. Kong local agrega `recepciones-route` para POST/OPTIONS con el plugin JWT y `strip_path: false`, hacia `http://host.docker.internal:5205`. La ruta de stock permanece independiente. HTTP directo de ambas rutas verificado con JWT de pruebas. Kong en ejecución y el despliegue remoto quedan [NO VERIFICADOS]. [Evidencia y operación](../../qa/TI3-802/reporte.md).
 
 **Límites:** no hay idempotencia de recepciones, por lo que repetir una solicitud válida vuelve a sumar stock. Mermas, transferencias y alertas Kafka no están implementadas. El descuento FEFO ocurre posteriormente al consumir una venta. Despliegue remoto [NO VERIFICADO]. Contrato ampliado: [[fefo]].
 
@@ -117,7 +121,9 @@ El mensaje de error conserva topic, partición, offset, tipo, causa, payload ori
 
 El flujo de integración publica un evento `sale.completed` real en Kafka, prepara stock y lote en `WarehouseDbContext`, y consulta `GET /stock/{productId}?sucursal_id=` con polling hasta verificar que `cantidad_actual` disminuye según la cantidad vendida.
 
-S2-096 verificó además con Kafka y PostgreSQL locales reales que un payload inválido llega a `sale.completed.error`. Durante una caída de PostgreSQL, el grupo conservó offset 1 con log-end 2 y lag 1; después de recuperar la base avanzó a offset 2 y lag 0. S2-097 prueba que un fallo en el segundo ítem no persiste el primero, movimientos ni idempotencia. S2-098 prueba que una solicitud superior a la disponibilidad no modifica el stock ni registra el evento. S2-099 agrega el estado desconocido como caso seguro de reintento. S2-100 aprobó 2/2 integraciones con broker y PostgreSQL reales para duplicado y recuperación de fallo en el segundo ítem. S3-014 aplicó la migración de `SucursalId` sobre PostgreSQL limpio y preexistente sin alterar stock ni lotes. S3-015 verificó con PostgreSQL que una recepción crea lote, stock y movimiento juntos, y que un fallo forzado revierte todo. S3-016 verificó que cuatro tipos de entrada inválida se rechazan antes de persistir. Recepciones aprobó 3/3 integraciones HTTP con PostgreSQL 16 y aislamiento entre tenants; MS-1/MS-3 fueron stubs tenant-aware. El descuento FEFO aprobó 3/3 integraciones con Kafka 7.6.1 y PostgreSQL 16 reales: orden, lotes insuficientes y duplicado. El filtro de `GET /lotes` fue verificado con pruebas dirigidas; regresión MS-4: 44/44. [Evidencia FEFO](../../qa/fefo-consumer/reporte.md). [Evidencia de recepciones](../../qa/recepciones-postgresql/reporte.md). [Evidencia S2-100](../../qa/S2-100/reporte.md).
+S2-096 verificó además con Kafka y PostgreSQL locales reales que un payload inválido llega a `sale.completed.error`. Durante una caída de PostgreSQL, el grupo conservó offset 1 con log-end 2 y lag 1; después de recuperar la base avanzó a offset 2 y lag 0. S2-097 prueba que un fallo en el segundo ítem no persiste el primero, movimientos ni idempotencia. S2-098 prueba que una solicitud superior a la disponibilidad no modifica el stock ni registra el evento. S2-099 agrega el estado desconocido como caso seguro de reintento. S2-100 aprobó 2/2 integraciones con broker y PostgreSQL reales para duplicado y recuperación de fallo en el segundo ítem. S3-014 aplicó la migración de `SucursalId` sobre PostgreSQL limpio y preexistente sin alterar stock ni lotes. S3-015 verificó con PostgreSQL que una recepción crea lote, stock y movimiento juntos, y que un fallo forzado revierte todo. S3-016 verificó que cuatro tipos de entrada inválida se rechazan antes de persistir. Recepciones aprobó 3/3 integraciones HTTP con PostgreSQL 16 y aislamiento entre tenants; MS-1/MS-3 fueron stubs tenant-aware. El descuento FEFO aprobó 3/3 integraciones con Kafka 7.6.1 y PostgreSQL 16 reales: orden, lotes insuficientes y duplicado. El filtro de `GET /lotes` fue verificado con pruebas dirigidas; regresión MS-4: 44/44. S3-056 verificó además el flujo FEFO completo con Kafka y PostgreSQL reales. [Evidencia FEFO](../../qa/fefo-consumer/reporte.md). [Evidencia E2E](../../qa/S3-056/reporte.md). [Evidencia de recepciones](../../qa/recepciones-postgresql/reporte.md). [Evidencia S2-100](../../qa/S2-100/reporte.md).
+
+La regresión del 2026-11-28 aprobó 56/56 pruebas MS-4 y 88/88 pruebas unitarias globales ([reporte](../../qa/regresion-ms4/reporte.md)). Incluye consulta de stock coherente con la suma de lotes y seed idempotente con dos vencimientos distintos por producto. El seed se invoca automáticamente solo cuando `Program` está en Development; ejecuciones posteriores completan lotes faltantes sin sobrescribir el stock existente.
 
 ## Modelo de datos
 
@@ -165,8 +171,8 @@ EventoKafkaProcesado
 | WI-14 | Descontar Stock por Venta | [IMPLEMENTADO] (cuando llegan eventos) |
 | WI-02 | Ajustar Stock Manualmente | [IMPLEMENTADO EN CÓDIGO; integración remota NO VERIFICADA] |
 | WI-03 | Registrar Merma | [PLANIFICADO] |
-| WI-04 | Registrar Recepción de Mercancía | [IMPLEMENTADO Y PROBADO LOCALMENTE] |
-| WI-05 | Aplicar Regla FEFO | [IMPLEMENTADO EN CÓDIGO; broker/PostgreSQL NO VERIFICADOS] |
+| WI-04 | Registrar Recepción de Mercancía | [IMPLEMENTADO; PostgreSQL 3/3 EN RAMA `local`] |
+| WI-05 | Aplicar Regla FEFO | [IMPLEMENTADO; verificado con broker y PostgreSQL locales, S3-056] |
 | WI-06 | Ingresar Fecha Caducidad | [PLANIFICADO] |
 | WI-07 | Asignar Lote a Nevera | [PLANIFICADO] |
 | WI-08 | Controlar Volumen Nevera | [PLANIFICADO] |
@@ -180,8 +186,9 @@ EventoKafkaProcesado
 
 | Brecha | Impacto |
 |--------|---------|
-| Stock agregado sin lotes disponibles | El evento queda en reintento sin cambios hasta que una recepción aporte lotes |
+| Stock insuficiente o lotes existentes insuficientes | El evento queda pendiente; S3-100 permite usar el agregado únicamente si no existen lotes |
 | Sin alertas Kafka | stock.alert/expiry.alert no se generan |
+| No incluido aún en `k8s/manifests/all-services.yaml` | Imagen compilada en `docker-build.yml`, pendiente de desplegar junto con Kafka en K8s |
 
 ## Conexiones
 - Consume: `sale.completed` ← [[ms5-pos]] [IMPLEMENTADO EN CÓDIGO]

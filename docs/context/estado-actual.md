@@ -3,9 +3,9 @@ id: estado-actual
 tipo: indice
 titulo: Estado Real de Implementación — GlobalMart OS
 estado: vigente
-fuentes: [docs/context/_reports/inventario.md, src/, tests/GlobalMart.IntegrationTests/SucursalIntegrationTests.cs, tests/GlobalMart.IntegrationTests/SucursalOperativaIntegrationTests.cs, globalmart-frontend/src/api/client.ts, globalmart-frontend/src/store/useTenantStore.ts, globalmart-frontend/src/pages/Admin.tsx, globalmart-frontend/src/pages/AdminRoles.tsx, globalmart-frontend/src/components/admin/UsuariosList.tsx, globalmart-frontend/src/components/admin/EditarUsuarioModal.tsx, globalmart-frontend/src/hardware/simulated-scale-adapter.ts, globalmart-frontend/src/hardware/serial-scale-adapter.ts, globalmart-frontend/src/hardware/scale-adapter-factory.ts, globalmart-frontend/src/hardware/scale-ipc.ts, globalmart-frontend/src/payments/terminal-ipc.ts, globalmart-frontend/src/payments/synchronizeCardPayment.ts, globalmart-frontend/src/preload.ts, globalmart-frontend/e2e/admin-flows.spec.ts, globalmart-frontend/e2e/admin.spec.ts, globalmart-frontend/e2e/weight-cart.spec.ts, globalmart-frontend/tests/admin-access.test.cjs, globalmart-frontend/tests/user-edit.test.cjs, globalmart-frontend/tests/user-deactivation.test.cjs, globalmart-frontend/tests/simulated-scale-adapter.test.cjs, globalmart-frontend/tests/serial-scale-adapter.test.cjs, globalmart-frontend/tests/scale-ipc.test.cjs, globalmart-frontend/tests/terminal-ipc.test.cjs, globalmart-frontend/tests/synchronized-card-payment.test.cjs, git log, docs/context/_reports/preguntas-abiertas.md, tests/GlobalMart.IntegrationTests/CobroSeguroIntegrationTests.cs, docs/qa/S2-035/reporte.md, docs/qa/TI3-773/reporte.md, new-ingresses.yaml]
+fuentes: [docs/context/_reports/inventario.md, src/, tests/GlobalMart.IntegrationTests/SucursalIntegrationTests.cs, tests/GlobalMart.IntegrationTests/SucursalOperativaIntegrationTests.cs, tests/GlobalMart.IntegrationTests/ReactivarUsuarioIntegrationTests.cs, globalmart-frontend/src/api/client.ts, globalmart-frontend/src/store/useTenantStore.ts, globalmart-frontend/src/pages/Admin.tsx, globalmart-frontend/src/pages/AdminRoles.tsx, globalmart-frontend/src/components/admin/UsuariosList.tsx, globalmart-frontend/src/components/admin/EditarUsuarioModal.tsx, globalmart-frontend/src/hardware/simulated-scale-adapter.ts, globalmart-frontend/src/hardware/serial-scale-adapter.ts, globalmart-frontend/src/hardware/scale-adapter-factory.ts, globalmart-frontend/src/hardware/scale-ipc.ts, globalmart-frontend/src/payments/terminal-ipc.ts, globalmart-frontend/src/payments/synchronizeCardPayment.ts, globalmart-frontend/src/preload.ts, globalmart-frontend/e2e/admin-flows.spec.ts, globalmart-frontend/e2e/admin.spec.ts, globalmart-frontend/e2e/weight-cart.spec.ts, globalmart-frontend/tests/admin-access.test.cjs, globalmart-frontend/tests/user-edit.test.cjs, globalmart-frontend/tests/user-deactivation.test.cjs, globalmart-frontend/tests/simulated-scale-adapter.test.cjs, globalmart-frontend/tests/serial-scale-adapter.test.cjs, globalmart-frontend/tests/scale-ipc.test.cjs, globalmart-frontend/tests/terminal-ipc.test.cjs, globalmart-frontend/tests/synchronized-card-payment.test.cjs, git log, docs/context/_reports/preguntas-abiertas.md, tests/GlobalMart.IntegrationTests/CobroSeguroIntegrationTests.cs, docs/qa/S2-035/reporte.md, docs/qa/TI3-773/reporte.md, docs/qa/TI3-799/reporte.md, docs/qa/TI3-800/reporte.md, new-ingresses.yaml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-20
+ultima_revision: 2026-11-27
 depende_de: []
 publica: []
 consume: []
@@ -20,6 +20,56 @@ reglas: []
 ## Pruebas de recepciones con PostgreSQL (2026-11-18)
 
 [IMPLEMENTADO Y PROBADO LOCALMENTE] `POST /recepciones` aprobó 3/3 integraciones HTTP sobre PostgreSQL 16 y migraciones reales: recepción válida con lote, stock y movimiento; cantidad cero sin mutación; y segundo tenant sin visibilidad ni capacidad de modificar la recepción del dueño. MS-1/MS-3 fueron stubs tenant-aware que validaron el reenvío del JWT. Exit code 0; clúster remoto [NO VERIFICADO]. [Evidencia](../qa/recepciones-postgresql/reporte.md).
+## S3-100 — Descuento de stock sin lotes (2026-11-27)
+
+[IMPLEMENTADO Y PROBADO UNITARIAMENTE] MS-4 descuenta stock agregado suficiente cuando no existen lotes del producto, tenant y sucursal. Conserva FEFO si hay lotes, rechaza stock/lotes existentes insuficientes sin persistencia parcial y registra movimiento y EventId en la unidad de trabajo existente. Regresión dirigida: 45/45 antes y 52/52 después, con siete casos nuevos sobre repositorio/procesador reales y EF InMemory. No se alteraron offsets ni datos del diagnóstico S3-099. Broker, PostgreSQL y despliegue remoto para esta modificación [NO VERIFICADOS]. [Evidencia](../qa/S3-100/reporte.md).
+
+## S3-098 — Pantalla de minimarkets para SUPER_ADMIN (2026-11-27)
+
+[IMPLEMENTADO] `/admin/minimarkets` (`AdminMinimarkets.tsx`) lista y da de alta minimarkets con `tenantsApi` de `api/client.ts`; solo SUPER_ADMIN ve la opción y llega ahí tras el login (`rutaInicial`). Kong local ya tenía `/api/tenants`; verificado por HTTP vía Kong: alta 201 y login inmediato del ADMIN nuevo con su código, 403 para ADMIN, 401 sin JWT. E2E `minimarkets.spec.ts` 3/3 y `admin.spec.ts` sin regresiones; `npm run typecheck` OK. Ruta en el Kong del clúster (S3-115) [NO VERIFICADO].
+
+## S3-097 — Login y cabecera con el minimarket (2026-11-27)
+
+[IMPLEMENTADO] `Login.tsx` pide «Código de minimarket» (sin GUID por defecto) y envía `tenantCodigo`; `useTenantStore` guarda `tenantNombre` desde el JWT y las cabeceras del POS y del Admin muestran el nombre del minimarket. Se eliminó el `localStorage` `tenant` y el header `x-tenant-id` del login. `npm run typecheck` OK; E2E Electron `pos.spec.ts` 3/3 (incluye el nombre en la cabecera); `admin-access.test.cjs` y `user-edit.test.cjs` 12/12 con un shim de `ts-node`, porque `ts-node` no está instalado en `node_modules` (falla previa). Contra el clúster [NO VERIFICADO].
+
+## S3-096 — Segundo minimarket en el seed (2026-11-27)
+
+[IMPLEMENTADO] En `Development`, MS-1 siembra `demo`, `donpepe` (CAJERO, ADMIN, sucursal) y el SUPER_ADMIN `superadmin@globalmart.cl` en el tenant de plataforma `globalmart`; MS-3 siembra 30 productos para demo y 8 distintos para donpepe (antes su `SeedData` no se invocaba). Verificado con MS-1 y MS-3 contra bases vacías: los cinco usuarios entran por código, cada ADMIN ve solo sus usuarios y productos, el SUPER_ADMIN lista los tres tenants y un ADMIN recibe 403. Credenciales en [como-ejecutar](proyecto/como-ejecutar.md). El clúster corre MS-1/MS-3 sin `Development`, así que allí el seed no corre [NO VERIFICADO].
+
+## S3-094 — Alta de minimarket por SUPER_ADMIN (2026-11-27)
+
+[IMPLEMENTADO] `POST /api/tenants` y `GET /api/tenants` en MS-1, solo `SUPER_ADMIN`: crean en una transacción el tenant (CL/CLP/IVA 19), una sucursal inicial y su ADMIN, que inicia sesión de inmediato con el código. ADMIN/CAJERO → 403, código duplicado → 409, un fallo intermedio no deja datos parciales. `--bootstrap-admin` usa el mismo método y validador (nueva variable `GLOBALMART_BOOTSTRAP_TENANT_CODE`). `TenantAltaIntegrationTests` 5/5 sobre PostgreSQL local. Kong local ya enruta `/api/tenants`; clúster [NO VERIFICADO].
+
+## S3-095 — Login por código de minimarket (2026-11-27)
+
+[IMPLEMENTADO] `POST /auth/login` recibe `tenantCodigo` en vez del GUID; `Tenant.Codigo` es único (migración `AddCodigoToTenant`, el tenant demo queda con `demo`). El JWT agrega `tenant_nombre`; el tenant sigue saliendo solo de `tenant_id`. Código inexistente → 401 genérico. 15/15 unitarias MS-1 y 74/74 integración MS-1 sobre PostgreSQL local aprobadas. Clúster [NO VERIFICADO].
+
+## TI3-802 — Recepción de mercadería en Admin (2026-11-24)
+
+[IMPLEMENTADO] ADMIN con rol activo registra recepciones desde `/admin/inventario`. El 201 confirma el registro y dispara la consulta de stock de la sucursal. Un fallo de lectura conserva la confirmación y solo habilita reintentar el GET. MS-4 preserva `/recepciones` y suma el alias `/api/recepciones` para Kong local y el frontend, con autorización ADMIN/REPONEDOR y la misma acción de registro. Playwright 17/17 con fixtures, TypeScript y 44/44 unitarias MS-4 aprobadas. HTTP directo verificó ambas rutas. Kong en ejecución y el flujo de Admin con servicios reales quedan [NO VERIFICADOS]. [Evidencia](../qa/TI3-802/reporte.md).
+
+## S3-040 / S3-041 / S3-042 — Outbox MS-5 y Cuadre con Ventas Anuladas (2026-11-24)
+
+[IMPLEMENTADO Y PROBADO]
+- **S3-040 (TI3-791):** Revisión de ramas del outbox de MS-5 (`OutboxPublisherWorker`, `OutboxPublisherService`, `OutboxRepository`). El publicador se mantiene lineal, sin bifurcaciones muertas; suite de integración S2-007..S2-010 aprobada con 6/6 casos. Se documenta la separación entre el ciclo automático implementado y el reproceso manual/deduplicación durable en MS-4 (futuros).
+- **S3-041 (TI3-792):** `VentasTurnoPage.tsx` muestra un badge distintivo para el estado `ANULADA` con tokens CSS del tema (`--color-danger-bg`, `--color-danger-text`, `--color-danger`), ocultando el botón Anular y conservando el monto original. `CuadreCaja.tsx` explicita que el cálculo de efectivo esperado vía MS-5 excluye las ventas anuladas. Suite E2E Playwright: 25/25 aprobadas; `npm run typecheck` aprobado con 0 errores.
+- **S3-042 (TI3-793):** Prueba de integración en `tests/GlobalMart.IntegrationTests/CierreTurnoIntegrationTests.cs` (`[Trait("Plan", "S3-042")]`) sobre PostgreSQL real (`pos_db`). Valida que registrar 2 ventas en efectivo ($119 y $60), anular una con token ADMIN y consultar `POST /api/turnos/cuadre` reduce el efectivo esperado de $179 a $60 exactamente (`diferencia = 0`); un reintento de anulación responde 409 y mantiene el cuadre en $60, preservando los registros de pagos y el estado `ANULADA` en BD. Regresión conjunta: 9/9 casos aprobados. [Reportes QA](../qa/S3-040/reporte.md, ../qa/S3-041/reporte.md, ../qa/S3-042/reporte.md).
+
+## S3-038 — Anulación desde la UI (2026-11-23)
+
+[PROBADO CON API SIMULADA] `e2e/ventas-turno.spec.ts` cubre ADMIN con anulación exitosa, CAJERO sin botón y rechazo 403 con una pantalla ADMIN desactualizada, y TARJETA con reversa rechazada. Comprueba estado e importe después de recargar. Los tres escenarios aprobaron dentro de una corrida de 25/25 pruebas, exit code 0; TypeScript aprobado. No certifica persistencia ni permisos reales del backend: HTTP y sesión están simulados. [Evidencia y límites](../qa/S3-038/reporte.md). Electron empaquetado y clúster [NO VERIFICADOS].
+
+## S3-013 — Mensajes de anulación (2026-11-23)
+
+[IMPLEMENTADO] `VentasTurnoPage` traduce los códigos S2-091/S2-093 a mensajes diferenciados; conserva motivo y error en el diálogo y consulta nuevamente las ventas sin mutación optimista. Rechazo e incertidumbre no se presentan como devolución confirmada. Una lectura fallida oculta las filas desactualizadas y avisa. El 404 no distingue venta ajena de inexistente y el 401 mantiene la redirección global al login. [Pruebas y límites](../qa/S3-013/reporte.md). Clúster [NO VERIFICADO].
+
+## TI3-800 — Botón Reactivar usuarios (2026-11-22)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] En Administración, cada usuario inactivo muestra **Reactivar**. La acción usa el JWT existente en `POST /users/{id}/reactivate`; solo un 204 cambia la fila seleccionada a `activo=true` mediante estado local, sin recargar ni modificar otras filas. El progreso accesible **Reactivando…** y una guarda single-flight impiden solicitudes duplicadas. Al activarse la fila desaparece Reactivar y vuelven a estar disponibles Editar y Desactivar. Los errores 401, 403, 404 y de red mantienen el estado inactivo. Pruebas Node administrativas: 13/13 y TypeScript aprobados con exit code 0. Los 22 escenarios Playwright administrativos mostraron `ok`, pero el runner se interrumpió tras finalizar los casos porque su servidor local permaneció abierto; resultado PASS REPORTADO, sin exit code 0. [Evidencia](../qa/TI3-800/reporte.md).
+
+## TI3-799 — Reactivación de usuarios (2026-11-22)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] MS-1 expone `POST /users/{id}/reactivate` con los alias `/api/users` y `/api/v1/users`. Exige rol ADMIN y confirma contra `Usuarios` que el solicitante siga activo, por lo que un ADMIN desactivado no puede reutilizar un JWT vigente para reactivar cuentas. La escritura cambia únicamente `Activo=true` con filtro por ID y tenant; usuario ya activo devuelve 204, inexistente/ajeno 404, sin JWT 401 y CAJERO o ADMIN inactivo 403. Roles, sucursal, credenciales e historial permanecen intactos. Integración PostgreSQL aislada: 8/8 pruebas nuevas y 33/33 de regresión aprobadas, incluido login 200 → baja → 401 → reactivación → login 200. La acción frontend fue implementada posteriormente en TI3-800; el despliegue remoto queda [NO VERIFICADO]. [Evidencia](../qa/TI3-799/reporte.md).
 
 ## Consulta de lotes por vencer (2026-11-20)
 
@@ -31,7 +81,7 @@ reglas: []
 
 ## Descuento FEFO en ventas (2026-11-20)
 
-[IMPLEMENTADO Y PROBADO LOCALMENTE] Al procesar `sale.completed`, MS-4 carga los lotes disponibles del tenant, producto y sucursal, los ordena por `FechaVencimiento ASC` e `Id ASC`, y descuenta primero el de vencimiento más próximo. Los cambios de lotes, stock agregado, movimientos e idempotencia continúan bajo el único `SaveChanges` del evento; un fallo intermedio no persiste descuentos parciales. La prueba dirigida con dos lotes confirmó cantidades finales 0 y 2 al vender 8 de 10 unidades. Regresión MS-4: 39/39; proyecto de integración compila. Kafka y PostgreSQL reales para FEFO [NO VERIFICADOS].
+[IMPLEMENTADO Y PROBADO LOCALMENTE] Al procesar `sale.completed`, MS-4 carga los lotes disponibles del tenant, producto y sucursal, los ordena por `FechaVencimiento ASC` e `Id ASC`, y descuenta primero el de vencimiento más próximo. Los cambios de lotes, stock agregado, movimientos e idempotencia continúan bajo el único `SaveChanges` del evento; un fallo intermedio no persiste descuentos parciales. La prueba dirigida con dos lotes confirmó cantidades finales 0 y 2 al vender 8 de 10 unidades. Regresión MS-4: 39/39; proyecto de integración compila. S3-056 (2026-11-24) lo verificó de punta a punta con Kafka y PostgreSQL reales en `docker compose` (`scripts/e2e-fefo.mjs`; [reporte](../qa/S3-056/reporte.md)). Un evento `sale.completed` de un producto sin lotes bloquea la partición hasta que haya una recepción (reintento sin avance).
 
 ## TI3-773 — Baja lógica de sucursales (2026-11-20)
 
@@ -91,7 +141,7 @@ reglas: []
 
 ## TI3-733 / S2-102 — Estados de usuarios inactivos (2026-11-11)
 
-[IMPLEMENTADO; VALIDACIÓN E2E PARCIAL] La administración conserva usuarios activos e inactivos en la misma tabla con indicadores textuales y visuales. Las cuentas inactivas no pueden iniciar edición básica ni guardar cambios de roles desde la UI; tabla, handlers, modal y pantalla de roles aplican defensas para evitar PUT/POST, mientras los usuarios activos mantienen sus acciones. Después de DELETE 204 la fila permanece con `activo=false`, el bloqueo se aplica inmediatamente y una recarga controlada conserva la cuenta como Inactivo. MS-1 no fue modificado y continúa aceptando PUT y asignación de roles sobre inactivos, por lo que la restricción es solo de interfaz; reactivación sigue sin implementarse. Pruebas Node relacionadas y regresión TI3-732: 12/12, exit code 0. TypeScript y empaquetado Electron: exit code 0. Playwright informó 23/23 casos `ok`, pero el servidor local no cerró y el runner fue interrumpido sin resumen final ni exit code 0; E2E registrado como PASS REPORTADO.
+[IMPLEMENTADO; VALIDACIÓN E2E PARCIAL] La administración conserva usuarios activos e inactivos en la misma tabla con indicadores textuales y visuales. Las cuentas inactivas no pueden iniciar edición básica ni guardar cambios de roles desde la UI; tabla, handlers, modal y pantalla de roles aplican defensas para evitar PUT/POST, mientras los usuarios activos mantienen sus acciones. Después de DELETE 204 la fila permanece con `activo=false`, el bloqueo se aplica inmediatamente y una recarga controlada conserva la cuenta como Inactivo. MS-1 no fue modificado por TI3-733 y continúa aceptando PUT y asignación de roles sobre inactivos, por lo que esa restricción es solo de interfaz. La reactivación backend fue implementada posteriormente por TI3-799; su acción frontend sigue pendiente. Pruebas Node relacionadas y regresión TI3-732: 12/12, exit code 0. TypeScript y empaquetado Electron: exit code 0. Playwright informó 23/23 casos `ok`, pero el servidor local no cerró y el runner fue interrumpido sin resumen final ni exit code 0; E2E registrado como PASS REPORTADO.
 
 ## TI3-732 / S2-101 — Protección Admin por rol activo (2026-11-11)
 
@@ -105,12 +155,13 @@ reglas: []
 
 [IMPLEMENTADO Y PROBADO] MS-1 permite aprovisionar un tenant y su administrador mediante `--bootstrap-admin` y variables de entorno explícitas; la creación de usuarios valida el tenant del JWT, acepta sucursal inicial del mismo tenant y entrega correo, contraseña inicial y tenant ID para copiar en la UI. Edición y baja lógica actúan sobre `Usuarios`, la tabla que consulta el login; las desactivaciones impiden nuevos inicios de sesión. La vista ADMIN tiene navegación propia para usuarios, gestión de roles base y propios, sucursales, inventario, catálogo y configuración. MS-4 agrega listado y ajuste de stock por sucursal con validación remota de producto y sucursal y registro de movimiento. La suite .NET aprobó 334/334 pruebas con PostgreSQL local; el flujo ADMIN aprobó 5/5 pruebas E2E en Edge, `npm run typecheck` y el empaquetado Electron aprobaron. En el clúster se aprovisionó el ADMIN demo; pasaron login, listado de usuarios/roles, creación, edición y baja de usuario, creación de sucursal, ajuste/listado de stock, creación/asignación/eliminación de rol propio y rechazos 401/403/400/409. MS-4 corre en `student-rpedraza` con `warehouse_db` independiente en la instancia PostgreSQL del POS porque la cuota global de PVC está completa. Kafka no está disponible en ese namespace y el consumidor de MS-4 se desactivó por configuración; la sincronización de stock vía eventos queda [NO VERIFICADO]. La revocación de JWT ya emitidos permanece pendiente.
 
-> Nodo más importante para cualquier IA nueva. Refleja el estado REAL del código al 27-10-2026, validado contra el repositorio y las aclaraciones del equipo de desarrollo.
 
-**Contexto del proyecto:** Proyecto académico de Ingeniería Civil Informática, Universidad Católica de Temuco (UCT). Las integraciones externas que no puedan obtenerse legalmente (certificados digitales reales del SII, terminales de pago bancario físicos) serán simuladas.  
-**Sprint en curso:** **Sprint 3** (Semanas 9–12, ciclos de miércoles a miércoles). La Semana 9 contiene las tareas de la Semana 8 del Sprint 2, no ejecutadas por exigencia del profesor. Ver [[sprint-actual]].
+> Nodo más importante para cualquier IA nueva. Refleja el estado REAL del código al 2026-11-24, validado contra compilación Release, 318 pruebas xUnit, 25 pruebas Node y smoke HTTP/Gateway en vivo.
 
-**Revisión del DoD:** completada. Ver [dod-sprint1-revision.md](dod-sprint1-revision.md) para el veredicto de los siete criterios y sus hallazgos técnicos.
+**Contexto del proyecto:** Proyecto académico de Ingeniería Civil Informática, Universidad Católica de Temuco (UCT). Las integraciones externas que no puedan obtenerse legalmente (certificados digitales reales del SII, terminales de pago bancario físicos y balanzas sin hardware de laboratorio) se operan mediante simuladores desacoplados con bloqueo físico explícito.  
+**Sprint en curso:** **Cierre de Sprint 2 / Sprint 3** — ver [registro-release-sprint2.md](../qa/S2-120/registro-release-sprint2.md) y [manual-ejecucion-demo-sprint2.md](../pautas/manual-ejecucion-demo-sprint2.md).
+
+**Revisión del DoD:** Sprint 1 en [dod-sprint1-revision.md](dod-sprint1-revision.md); auditoría integral de release de Sprint 2 en [registro-release-sprint2.md](../qa/S2-120/registro-release-sprint2.md).
 
 ---
 
@@ -120,11 +171,11 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 
 | Microservicio | Controllers | Kafka | Tests | Estado General |
 |---------------|-------------|-------|-------|----------------|
-| MS-1 Identity | ✅ 3 controllers | ❌ No Kafka | ✅ Integración PostgreSQL y prueba remota ADMIN | **PARCIAL** |
-| MS-2 Tax | ✅ 1 controller | ❌ No Kafka | ✅ ManualTest | **PARCIAL** |
-| MS-3 Catalog | ✅ 2 controllers | ❌ No Kafka | ✅ Manual .http + baja/PUT TI3-642 + 9 casos RN-01 S2-023 | **PARCIAL** |
-| MS-4 Warehouse | ✅ 2 controllers | ✅ Consumer sale.completed (desactivado en clúster sin broker) | ✅ Integración PostgreSQL y prueba remota de ajuste | **PARCIAL** |
-| MS-5 POS | ✅ 2 controllers | ✅ OutboxPublisherWorker sale.completed | ✅ AgregarItemTest + CobroCuadreTest + S2-008/S2-009/S2-010/S2-037/S2-038/S2-039 + contrato S2-040 + 10 HTTP y 13 directos RN-01 S2-023 | **PARCIAL** |
+| MS-1 Identity | ✅ 4 controllers (`Auth`, `Usuario`, `TenantConfig`, `Sucursales`) | ❌ No Kafka | ✅ Auth + Users CRUD/baja/PUT + TenantConfig + Validadores + Seed (`cajero` y `admin`) | **PARCIAL** |
+| MS-2 Tax | ✅ 2 controllers (`Tax`, `Comprobantes`) | ❌ No Kafka | ✅ `Ms2TenantMiddlewareTests` + `PesableTaxRoundingTests` + `ManualTest` | **PARCIAL** |
+| MS-3 Catalog | ✅ 2 controllers (`Producto`, `Categoria`) | ❌ No Kafka | ✅ Baja/PUT `TI3-642/643` (12) + 9 casos RN-01 `S2-023` + `RoutePrefixIntegrationTests` | **PARCIAL** |
+| MS-4 Warehouse | ✅ 1 controller (`Stock` + `/health`) | ✅ Consumer `sale.completed` | ✅ `StockConsumerIntegrationTests` (Kafka real + idempotencia) | **PARCIAL** |
+| MS-5 POS | ✅ 2 controllers (`Turnos`, `Ventas`) | ✅ `OutboxPublisherWorker` `sale.completed` | ✅ 318/318 casos totales en `GlobalMart.IntegrationTests` (turnos, carrito, pesables, efectivo, tarjeta RN-02, outbox, aislamiento RN-01) | **PARCIAL** |
 | MS-6 SupplyChain | ❌ Sin controllers | ❌ Sin Kafka | ❌ Sin tests | **PLANIFICADO** |
 | MS-7 Analytics | ❌ Sin controllers | ❌ Sin consumers | ❌ Sin tests | **PLANIFICADO** |
 | MS-8 Loyalty | ❌ Sin controllers | ⚠️ Registrado en DI sin consumer loop | ❌ Sin tests | **PLANIFICADO** |
@@ -146,7 +197,7 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 - `PUT /sucursales/{id}` — actualiza nombre y zona horaria (solo ADMIN), con aislamiento por tenant, 404 para inexistente/ajena y 409 para nombre duplicado [IMPLEMENTADO]
 - `DELETE /sucursales/{id}` — baja lógica ADMIN, con aislamiento por tenant; conserva fila/relaciones y devuelve 404 para inexistente/ajena [IMPLEMENTADO]
 - TenantMiddleware — extrae tenant_id del JWT e inyecta en DbContext [IMPLEMENTADO]
-- Seed de desarrollo: cajero@demo.cl y admin@demo.cl, idempotente por usuario (ver contraseña en [[como-ejecutar]]) [IMPLEMENTADO]
+- Seed de desarrollo: `cajero@demo.cl` y `admin@demo.cl` (ver contraseña en [[como-ejecutar]]) [IMPLEMENTADO]
 
 **No implementado (PLANIFICADO):**
 - `POST /auth/refresh` — renovar token
@@ -221,6 +272,7 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 **Implementado:**
 - `POST /turnos/abrir` — abre turno [IMPLEMENTADO]
 - `GET /turnos/activo` — turno activo del cajero [IMPLEMENTADO]
+- `GET /turnos/abiertos` — turnos ABIERTOS del tenant del JWT, solo ADMIN (TI3-763); prueba en `AnulacionVentaIntegrationTests` [IMPLEMENTADO]
 - `POST /turnos/cerrar` — cierra turno [IMPLEMENTADO]
 - `POST /ventas` — crear venta en estado PENDIENTE. Contratos fijados (S2-001, S2-002 y S2-003): el cliente aporta `producto_id`, `cantidad` y `peso_kg`; MS-5 valida y resuelve cada producto en MS-3 (rechaza 404 inexistentes y 400 inactivos sin persistir datos), usa precio y nombre autoritativos de catálogo, y calcula subtotal, impuestos (IVA real del tenant vía MS-2 en la creación inicial sin requerir edición posterior) y total [IMPLEMENTADO]
 - `POST /ventas/{id}/items` — agregar ítem (con tax via MS-2) [IMPLEMENTADO]
@@ -228,11 +280,13 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 - `DELETE /ventas/{id}/items/{itemId}` — eliminar ítem [IMPLEMENTADO]
 - `GET /ventas/{id}` — obtener venta [IMPLEMENTADO]
 - `GET /ventas/turno/{turnoId}` — ventas por turno [IMPLEMENTADO]
+- `PATCH /ventas/{id}/metodo-pago` — cambia método de pago (`EFECTIVO`/`TARJETA`) en venta `PENDIENTE` [IMPLEMENTADO]
 - `POST /ventas/{id}/cobrar` — valida que la venta tenga método de pago EFECTIVO (rechaza TARJETA o MIXTO con 400 Bad Request según S2-004), valida `monto_recibido` ≥ total, y confirma venta, pago y `sale.completed` pendiente en una transacción [IMPLEMENTADO]
 - VentaService con métodos `CompletarAsync` y `AnularAsync` [IMPLEMENTADO en service]
 - OutboxPublisherWorker y KafkaProducerService — publicación automática con lease, reintento y cancelación limpia [IMPLEMENTADO]
 - PaymentGatewayClient — adaptador HTTP con URL/timeout configurables, idempotencia, payload seguro y consulta de estado tras timeout sin repetir la autorización; conectado a `POST /ventas/{id}/cobrar-tarjeta` [IMPLEMENTADO]
 - `POST /ventas/{id}/cobrar-tarjeta` — reserva durable antes de autorizar, aprobación atómica con pago/outbox, rechazo y timeout sin completar; 409 sin reautorizar ante repetición o cobro incierto. [IMPLEMENTADO; S2-035]
+- `GET /ventas/{id}/intento-tarjeta` — consulta y reconcilia intento de tarjeta pendiente sin repetir la autorización [IMPLEMENTADO; S2-049]
 - PaymentGatewaySimulator — proceso Node local con aprobación, rechazo, timeout, idempotencia y referencias opacas [IMPLEMENTADO]
 - test de integración abre turno con JWT de cajero y verifica persistencia en estado `ABIERTO` [IMPLEMENTADO]
 - tests de integración en `VentaIntegrationTests` validan creación de venta con resolución autoritativa en MS-3 e IVA en MS-2, agregado de ítems, y rechazo de productos inexistentes (404) e inactivos (400) sin persistir venta ni ítems [IMPLEMENTADO]
@@ -243,7 +297,7 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 - tests de integración S2-005 en `VentaIntegrationTests` cubren los 4 escenarios de creación segura: precio falsificado ignorado (precio persistido viene de MS-3, no del request), IVA por tenant desde MS-2, producto inactivo (400 sin persistir) y ausencia de turno abierto (409 sin persistir venta) [IMPLEMENTADO]
 
 **No implementado / CRÍTICO:**
-- `POST /ventas/{id}/anular` y alias `/api` implementados en S2-092; UI y reversión de efectos externos pendientes; reversa simulada de tarjeta implementada en S2-093.
+- `POST /ventas/{id}/anular` (ruta única `/api`) implementado en S2-092; UI para ADMIN en `VentasTurnoPage` (TI3-763, E2E con mocks `e2e/ventas-turno.spec.ts`); reversión de efectos externos pendiente; reversa simulada de tarjeta implementada en S2-093.
 - Integración con hardware (balanza, impresora, cajón de dinero)
 
 ---
@@ -275,9 +329,10 @@ S2-052 — 2026-10-19: **2/2 pruebas de integración HTTP locales aprobadas** pa
 |---|---------------|----------------|----------|
 | 1 | Endpoint de anulación expuesto con contrato S2-091; UI pendiente; reversa simulada S2-093 implementada | RF-22 | Backend S2-092 implementado |
 | 2 | Emisión simulada de DTE (boleta/factura) en MS-2 | RN-03, RF-08, TC-08/09 | 🔴 Crítica |
-| 5 | Integrar frontend `Pos.tsx` con backend real | RF-04, RF-05 | 🟠 Alta |
-| 6 | Endpoint POST /auth/refresh | RF-01 | 🟠 Alta |
-| 7 | Gestión de sucursales en backend | TI-11, RF-19 | 🟠 Alta |
+| 3 | FEFO en recepción e inventario en MS-4 | RN-05, RF-10, WI-04/05 | 🟠 Alta |
+| 4 | Integración de hardware físico real (balanza serial, PINPad bancario, impresora/cajón ESC/POS) | RF-15, RN-02 | 🟠 Bloqueo físico explícito |
+| 5 | Endpoint `POST /auth/refresh` | RF-01 | 🟠 Alta |
+| 6 | Edición/desactivación de sucursales (`PUT/DELETE /sucursales/{id}`) y unificación `Usuarios`/`users` | TI-11, RF-19 | 🟠 Alta |
 
 ---
 
@@ -313,7 +368,7 @@ Ver el nodo [[guia-estilo]] para el resumen y las reglas aplicables.
 | Productos Admin (`ProductosPage`) | [IMPLEMENTADO] | `GET /products?page=1&pageSize=500` + `GET /categories` en MS-3 (puerto 5203). Tabla con filtros, estado y acciones de catálogo; POST, PUT y DELETE exitosos disparan refresco automático. TI3-734 alinea precio > 0, persistencia de código de barras y feedback para 400/401/403/404/red. TI3-675 protege `/admin/productos` con la misma regla ADMIN/SUPER_ADMIN aplicada al resto de Administración; CAJERO recibe **Acceso denegado**. Limitación: solo carga los primeros 500 productos. |
 | Admin | [PARCIAL] | `/admin/*` usa `AdminRoute` y un layout propio. ADMIN/SUPER_ADMIN acceden a usuarios, roles base y propios, sucursales, inventario, catálogo y configuración. La creación de usuarios permite correo, contraseña inicial, rol y sucursal; muestra datos copiables. Listado incluye inactivos. Se verificaron MS-1 y MS-4 remotamente; auditoría y reactivación UI siguen pendientes. |
 
-**Nota de integración Electron:** `preload.ts` expone únicamente funciones de autenticación y sesión (`ping`, `getToken`, `setToken`, `logout`). No expone hardware serial ni actualización automática por ahora.
+**Nota de integración Electron:** `preload.ts` expone autenticación (`ping`, `getToken`, `setToken`, `logout`), el contrato cerrado de balanza `window.api.scale` (`scale:connect`, `scale:disconnect`, `scale:read-stable`, `scale:get-state`) y el namespace validado de simuladores `window.api.devices` (`scale` y `terminal`), con `contextIsolation: true`, `nodeIntegration: false` y `sandbox: true`. El transporte serial real y el PINPad físico permanecen bloqueados por defecto (`[NO VERIFICADO EN HARDWARE]`).
 
 ---
 
@@ -411,7 +466,7 @@ Cumple criterio de aceptación: el rechazo no genera `sale.completed` ni un `Pag
 
 ## S2-027 / TI3-658 — Corrección de rutas Kong del flujo crítico y rutas duales
 
-[IMPLEMENTADO] Se resolvieron los errores 404 producidos por Kong (`strip_path: false`) mediante la incorporación de atributos duales `[Route("api/...")]` y `[Route("...")]` en los controladores de MS-1 (`AuthController`, `TenantConfigController`, `SucursalesController`), MS-3 (`ProductoController`, `CategoriaController`), MS-5 (`VentasController`), MS-2 (`TaxController`, `ComprobantesController`) y MS-4 (`StockController`). En MS-1 se actualizó `TenantMiddleware` para admitir `/api/auth/login` y `/api/tenants`. En Kong se agregó `categories-route` y `sucursales-route`, y en Docker Compose se configuró `extra_hosts` para resolución de host gateway. Suite de integración `RoutePrefixIntegrationTests` **10/10 aprobada** el 2026-10-16.
+[IMPLEMENTADO] Se resolvieron los errores 404 producidos por Kong (`strip_path: false`) mediante la incorporación de atributos duales `[Route("api/...")]` y `[Route("...")]` en los controladores de MS-1 (`AuthController`, `TenantConfigController`, `SucursalesController`), MS-3 (`ProductoController`, `CategoriaController`), MS-5 (`VentasController`), MS-2 (`TaxController`, `ComprobantesController`) y MS-4 (`StockController`). En MS-1 se actualizó `TenantMiddleware` para admitir `/api/auth/login` y `/api/tenants`. En Kong se agregó `categories-route` y `sucursales-route`, y en Docker Compose se configuró `extra_hosts` para resolución de host gateway. Suite de integración `RoutePrefixIntegrationTests` **10/10 aprobada** el 2026-10-16. Posteriormente, en MS-5 se retiraron los alias legacy sin prefijo (`turnos` y `ventas`), consolidando una ruta única canónica (`/api/turnos` y `/api/ventas`) alineada con el frontend y Kong.
 
 ## S2-028 / TI3-659 — Parametrización de destinos de APIs en el frontend
 
@@ -569,3 +624,37 @@ S2-080 [IMPLEMENTADO — pruebas E2E controladas]: tres escenarios de Playwright
 ## S2-095 / TI3-726 — Pruebas de anulación y permisos (2026-11-15)
 
 [VERIFICADO LOCALMENTE] 62/62 pruebas: efectivo, tarjeta aprobada, rechazo, repetición, JWT/roles, tenant ajeno (reversa aprobada/rechazada/pendiente), concurrencia, rollback y reintento outbox. Comparaciones de snapshots verifican que rechazos y repeticiones conservan ventas, pagos, auditorías, reversas y eventos. Se compartieron auxiliares de pruebas; sin cambios productivos. PostgreSQL y simulador Node reales; transporte Kafka controlado. Broker real, UI, efectos MS-4 y cluster [NO VERIFICADO]. [Reporte y TRX](../qa/S2-095/reporte.md).
+
+## S2-090 / TI3-721 — Documentar sustitución por hardware real
+
+[CONTRATO DEFINIDO] Se publicó [guia-sustitucion-hardware-real.md](integraciones/guia-sustitucion-hardware-real.md) especificando el bloqueo físico explícito (`SerialScaleAdapter` sin proveedor serial y `RealTerminalAdapter` que rechaza ejecuciones no certificadas) y las 6 dimensiones mínimas obligatorias (fabricante, modelo/firmware, conectividad, protocolo de trama, SDK nativo y equipo/masas/tarjetas de prueba) para cerrar las metas físicas de balanza (G4) y terminal POS (G5) sin alterar vistas React ni violar RN-02.
+
+## S2-116 / TI3-747 — Revisar Compose y gateway final
+
+[IMPLEMENTADO] Se sincronizaron `Docker/docker-compose.yml` (defaults `${DB_USER:-admin}`/`${DB_PASSWORD:-admin_password}`), `Docker/config/kong.yaml` (upstreams `host.docker.internal` para MS-1..MS-5, consumidor JWT `GlobalMartOS` HS256, `PATCH` en `/api/ventas`, `Idempotency-Key` en CORS), `src/POSCartService/appsettings.json` (`PasarelaPago:BaseUrl = http://localhost:5050`), `src/WarehouseInventoryService` (`/health` + alineación JWT con MS-1), `Docker/simulator/server.js` (soporte para GUID del tenant seed), `run-apis.sh`/`run-apis.bat` (`0.0.0.0`) y `scripts/smoke-test.sh`. Verificado en vivo el 2026-11-24 con `kong config parse` y `REQUIRE_GATEWAY=true ./scripts/smoke-test.sh`: Login, Catálogo, POS y Pasarela responden HTTP 200/404 a través de Kong.
+
+## S2-117 / TI3-748 — Integrar pruebas críticas en CI
+
+[IMPLEMENTADO] `.github/workflows/ci.yml` estructurado en dos jobs bloqueantes con salida legible por etapas (`::group::` y `$GITHUB_STEP_SUMMARY`): `frontend-gate` (`npm ci`, `tsc --noEmit`, `npm run test:unit` 25/25 y `npm run smoke:simulators` 5/5) y `backend-build-and-test` (`dotnet build -c Release`, `kong config parse`, arranque y healthchecks de 12 contenedores Docker, gate rápido de pruebas unitarias/contratos, suite completa `GlobalMart.IntegrationTests` con artefacto TRX y limpieza garantizada).
+
+## S2-118 / TI3-749 — Actualizar nodos de contexto afectados
+
+[IMPLEMENTADO] Se actualizaron exclusivamente los nodos afectados de MS-1 a MS-5, frontend, Kafka, integraciones, infraestructura y `estado-actual.md` con `ultima_revision: 2026-11-24` y enlaces verificados, manteniendo marcados como `[PLANIFICADO]`, `[PARCIAL]` o `[NO VERIFICADO]` todos los componentes sin código o sin hardware físico.
+
+## S2-119 / TI3-750 — Publicar guía de demo y límites físicos
+
+[IMPLEMENTADO] Manual reproducible publicado en [manual-ejecucion-demo-sprint2.md](../pautas/manual-ejecucion-demo-sprint2.md) con prerrequisitos, puertos, comandos paso a paso, configuración de simuladores, guion de 5 escenas sin dispositivos físicos y delimitación transparente de los bloqueos físicos.
+
+## S2-120 / TI3-751 — Ejecutar revisión de release
+
+[IMPLEMENTADO] Auditoría integral registrada en [registro-release-sprint2.md](../qa/S2-120/registro-release-sprint2.md): compilación Release `0 errores`, **318/318 pruebas xUnit aprobadas**, **25/25 pruebas unitarias frontend aprobadas**, smokes de simuladores/tarjeta/Kong aprobados, 15 migraciones EF Core revisadas, **0 secretos/PANs** en repositorio y separación explícita entre metas simuladas e integración física pendiente + 6 riesgos remanentes documentados.
+
+## TI3-758 — Revisar manifiestos e imágenes del clúster
+
+[IMPLEMENTADO] Inventario y guía autocontenida para Rodrigo en [manifiestos-k8s-cluster.md](infraestructura/manifiestos-k8s-cluster.md). Se corrigieron en `k8s/manifests/all-services.yaml` las variables internas faltantes (`Services__CatalogPricingService__BaseUrl`, `Services__TaxComplianceService__BaseUrl`, `Services__TenantIdentityService__BaseUrl`, `PasarelaPago__BaseUrl`) que causaban el 502 remoto de S2-052, y se actualizó `.github/workflows/docker-build.yml` para etiquetar imágenes con tag trazable `s2-<YYYYMMDD>-<sha>` además de `:latest` e incluir MS-4. La aplicación efectiva en `student-rpedraza` requiere las credenciales del clúster de Rodrigo (`[PENDIENTE APLICAR EN CLÚSTER]`).
+
+## TI3-759 — Mapear responsabilidades de `Pos.tsx` y `CerrarTurnoPage.tsx`
+
+[IMPLEMENTADO] Esquema modular de hooks y componentes con responsabilidad única (SRP) y trazabilidad directa desde botón hasta tabla PostgreSQL documentado en [mapeo-responsabilidades-pos-cierre.md](frontend/mapeo-responsabilidades-pos-cierre.md). Se eliminó código duplicado y muerto en ambos archivos (`parseJwt` duplicado y handlers `onMouseOver`/`onMouseOut` sin efecto en `CerrarTurnoPage.tsx`; recuperación triplicada de venta pendiente unificada en `fetchLatestPendingSale` en `Pos.tsx`) manteniendo `tsc` y las pruebas 100% en verde.
+
+

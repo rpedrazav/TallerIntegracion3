@@ -145,11 +145,12 @@ public class StockController_Tests : IDisposable
     public async Task GetAll_RetornaListaDeStocksDelTenant()
     {
         // Arrange
-        _context.Stocks.AddRange(
+        var stocksEsperados = new[]
+        {
             new Stock { ProductoId = Guid.NewGuid(), SucursalId = SucursalId, TenantId = TenantId, CantidadActual = 10 },
             new Stock { ProductoId = Guid.NewGuid(), SucursalId = SucursalId, TenantId = TenantId, CantidadActual = 25 }
-        );
-        await _context.SaveChangesAsync();
+        };
+        _repoMock.Setup(r => r.Listar(TenantId, null)).ReturnsAsync(stocksEsperados);
 
         // Act
         var result = await _controller.List(null);
@@ -165,12 +166,11 @@ public class StockController_Tests : IDisposable
     public async Task GetAll_ConFiltroSucursal_RetornaSoloDeEsaSucursal()
     {
         // Arrange
-        var sucursal2 = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000002");
-        _context.Stocks.AddRange(
-            new Stock { ProductoId = Guid.NewGuid(), SucursalId = SucursalId, TenantId = TenantId, CantidadActual = 10 },
-            new Stock { ProductoId = Guid.NewGuid(), SucursalId = sucursal2, TenantId = TenantId, CantidadActual = 50 }
-        );
-        await _context.SaveChangesAsync();
+        var stockEsperado = new Stock
+        {
+            ProductoId = Guid.NewGuid(), SucursalId = SucursalId, TenantId = TenantId, CantidadActual = 10
+        };
+        _repoMock.Setup(r => r.Listar(TenantId, SucursalId)).ReturnsAsync(new[] { stockEsperado });
 
         // Act
         var result = await _controller.List(SucursalId);

@@ -3,9 +3,9 @@ id: fefo
 tipo: dominio
 titulo: Contrato mínimo de recepciones y lotes FEFO
 estado: implementado
-fuentes: [src/WarehouseInventoryService/Controllers/RecepcionesController.cs, src/WarehouseInventoryService/Controllers/LotesController.cs, src/WarehouseInventoryService/Services/RecepcionService.cs, src/WarehouseInventoryService/Services/RecepcionValidator.cs, src/WarehouseInventoryService/Services/LoteService.cs, src/WarehouseInventoryService/Repositories/StockRepository.cs, src/WarehouseInventoryService/Models/Lote.cs, src/WarehouseInventoryService/Data/Migrations/20261118181528_AddSucursalToLote.cs, tests/GlobalMart.IntegrationTests/RecepcionesPostgresIntegrationTests.cs, tests/GlobalMart.IntegrationTests/StockConsumerIntegrationTests.cs, tests/GlobalMart.Tests/MS4_Warehouse/SaleEventProcessor_MovimientoStockTests.cs, tests/GlobalMart.Tests/MS4_Warehouse/LotesController_Tests.cs, docs/qa/recepciones-postgresql/reporte.md, docs/qa/fefo-consumer/reporte.md, tareas/plan_sprint3.xlsx]
+fuentes: [src/WarehouseInventoryService/Controllers/RecepcionesController.cs, src/WarehouseInventoryService/Controllers/LotesController.cs, src/WarehouseInventoryService/Services/RecepcionService.cs, src/WarehouseInventoryService/Services/RecepcionValidator.cs, src/WarehouseInventoryService/Services/LoteService.cs, src/WarehouseInventoryService/Repositories/StockRepository.cs, src/WarehouseInventoryService/Data/SeedData.cs, src/WarehouseInventoryService/Models/Lote.cs, src/WarehouseInventoryService/Data/Migrations/20261118181528_AddSucursalToLote.cs, tests/GlobalMart.IntegrationTests/RecepcionesPostgresIntegrationTests.cs, tests/GlobalMart.IntegrationTests/StockConsumerIntegrationTests.cs, tests/GlobalMart.Tests/MS4_Warehouse/SaleEventProcessor_MovimientoStockTests.cs, tests/GlobalMart.Tests/MS4_Warehouse/StockRepositoryCoherenciaTests.cs, tests/GlobalMart.Tests/MS4_Warehouse/LotesController_Tests.cs, scripts/e2e-fefo.mjs, docs/qa/recepciones-postgresql/reporte.md, docs/qa/fefo-consumer/reporte.md, docs/qa/S3-056/reporte.md, tareas/plan_sprint3.xlsx]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-20
+ultima_revision: 2026-11-28
 depende_de: [ms4-inventory]
 publica: []
 consume: []
@@ -15,7 +15,7 @@ reglas: [RN-01, RN-05, RF-10, WI-04, WI-05]
 
 ## Estado y alcance
 
-**IMPLEMENTADO Y PROBADO LOCALMENTE.** `POST /recepciones` registra la recepción atómica con validaciones y aprobó 3/3 integraciones HTTP con PostgreSQL real, incluido aislamiento entre tenants. `GET /lotes?porVencer=&sucursal_id=` consulta lotes disponibles del tenant. El consumidor de `sale.completed` aprobó 3/3 integraciones con Kafka y PostgreSQL reales para orden FEFO, lotes insuficientes y duplicado. La consulta HTTP de lotes con PostgreSQL real queda [NO VERIFICADA].
+**IMPLEMENTADO Y PROBADO.** `POST /recepciones` registra la recepción atómica con validaciones y aprobó 3/3 integraciones HTTP con PostgreSQL real, incluido aislamiento entre tenants. `GET /lotes?porVencer=&sucursal_id=` consulta lotes disponibles del tenant; su integración HTTP con PostgreSQL real queda [NO VERIFICADA]. El consumidor de `sale.completed` aprobó 3/3 integraciones con Kafka y PostgreSQL reales para orden FEFO, lotes insuficientes y duplicado. Además, el recorrido recepción → venta → Kafka → MS-4 se verificó de punta a punta en `docker compose` ([S3-056](../../qa/S3-056/reporte.md), 2026-11-24). Esa evidencia es la base para declarar FEFO implementado.
 
 El alcance reutiliza `Lote.Id`, `ProductoId`, `SucursalId`, `FechaVencimiento`, `Cantidad`, `Ubicacion` y `TenantId`. S3-014 agregó `SucursalId` obligatorio y su migración porque el stock se administra por sucursal. No se agrega `FechaRecepcion`: el contrato no la requiere y el modelo actual no la tiene.
 
@@ -23,7 +23,7 @@ Ambos endpoints exigen JWT válido y rol `ADMIN` o `REPONEDOR`. `tenantId` se ob
 
 ## `POST /recepciones`
 
-Registra un lote y aumenta el stock agregado del mismo producto y sucursal. Ruta canónica: `POST /recepciones`; no se define alias adicional.
+Registra un lote y aumenta el stock agregado del mismo producto y sucursal. Rutas equivalentes: `POST /recepciones` y `POST /api/recepciones`.
 
 ### Request
 
@@ -68,11 +68,15 @@ HTTP 201:
 
 Al consumir `sale.completed`, `StockRepository` selecciona lotes con cantidad disponible del mismo tenant, producto y sucursal. El orden estable es `FechaVencimiento ASC`, luego `Id ASC`; una venta agota el lote más próximo antes de descontar el siguiente. `SaleEventProcessor` persiste los cambios de lotes y stock agregado junto con movimientos y `EventId` mediante un único `SaveChanges`, por lo que un fallo intermedio no deja el primer lote descontado.
 
-La integración con dos lotes de 5 unidades y una venta de 8 deja el lote temprano en 0, el tardío en 2 y el stock agregado en 2 usando Kafka y PostgreSQL reales.
+La integración dirigida con dos lotes de 5 unidades y una venta de 8 deja el lote temprano en 0, el tardío en 2 y el stock agregado en 2 usando Kafka y PostgreSQL reales. En el E2E completo (`scripts/e2e-fefo.mjs`), dos lotes de 5 y una venta de 3 dejan el temprano en 2, el tardío en 5 y el stock en 7.
+
+Las consultas de stock usan la suma de lotes cuando existen, por lo que la cantidad mostrada mantiene la misma fuente FEFO; para stock histórico sin lotes se conserva el agregado. En Development, el seed crea dos lotes por producto con vencimientos a 30 y 90 días, cuya suma coincide con `Stock.CantidadActual`, y no los duplica al reiniciar.
 
 ### Lotes insuficientes
 
-Si el stock agregado no alcanza o la suma de `Lote.Cantidad` disponible es menor que la cantidad vendida, el evento se clasifica como `TransientFailure`. El consumidor no confirma el offset para permitir recuperación después de una recepción y registra un warning con producto, sucursal, cantidad solicitada y `EventId`. No se persisten descuentos parciales, movimientos ni el registro de idempotencia.
+Desde S3-100, si no existen lotes para el producto, tenant y sucursal, se descuenta únicamente del stock agregado suficiente. Se persisten el movimiento VENTA y el EventId sin crear un lote artificial. Si hay lotes registrados (incluidos agotados), se mantiene FEFO y su suma debe alcanzar; no se completa un faltante de lotes usando el agregado.
+
+Si el stock agregado no alcanza o los lotes existentes son insuficientes, el evento se clasifica como `TransientFailure`. El consumidor no confirma el offset para permitir recuperación después de una reposición y registra un warning con producto, sucursal, cantidad solicitada y `EventId`. No se persisten descuentos parciales, movimientos ni el registro de idempotencia. [Pruebas unitarias S3-100](../../qa/S3-100/reporte.md).
 
 La prueba dirigida con stock agregado 10, lotes por 5 y solicitud de 6 conserva el stock y ambos lotes sin cambios. El evento no se envía a `sale.completed.error`, porque la falta de lotes es recuperable.
 

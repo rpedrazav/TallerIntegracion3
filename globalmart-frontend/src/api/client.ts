@@ -16,7 +16,6 @@ function createClient(baseURL: string, protectedApi: boolean): AxiosInstance {
       if (error.response?.status === 401) {
         await window.api.logout().catch(() => undefined);
         localStorage.removeItem('token');
-        localStorage.removeItem('tenant');
         window.location.hash = '#/login';
       }
       return Promise.reject(error);
@@ -26,13 +25,15 @@ function createClient(baseURL: string, protectedApi: boolean): AxiosInstance {
 }
 
 const identity = createClient(API_URLS.identity, false);
+// Login va sin JWT ni interceptor de 401; el resto de MS-1 usa este cliente protegido.
+const identityAuth = createClient(API_URLS.identity, true);
 const catalog = createClient(API_URLS.catalog, true);
 const pos = createClient(API_URLS.pos, true);
 
 export interface LoginRequest {
   email: string;
   password: string;
-  tenantId: string;
+  tenantCodigo: string;
 }
 
 export interface LoginResponse {
@@ -43,9 +44,34 @@ export interface LoginResponse {
 
 export const identityApi = {
   login: async (request: LoginRequest): Promise<LoginResponse> => {
-    const response = await identity.post<LoginResponse>('/auth/login', request, {
-      headers: { 'x-tenant-id': request.tenantId },
-    });
+    const response = await identity.post<LoginResponse>('/auth/login', request);
+    return response.data;
+  },
+};
+
+export interface Minimarket {
+  id: string;
+  nombre: string;
+  codigo: string | null;
+  activo: boolean;
+  creadoEn: string;
+}
+
+export interface CrearMinimarketRequest {
+  nombre: string;
+  codigo: string;
+  adminEmail: string;
+  adminPassword: string;
+}
+
+// S3-098: alta y listado de minimarkets (solo SUPER_ADMIN; MS-1 responde 403 al resto).
+export const tenantsApi = {
+  list: async (): Promise<Minimarket[]> => {
+    const response = await identityAuth.get<Minimarket[]>('/tenants');
+    return response.data;
+  },
+  create: async (request: CrearMinimarketRequest): Promise<Minimarket> => {
+    const response = await identityAuth.post<Minimarket>('/tenants', request);
     return response.data;
   },
 };
@@ -144,9 +170,27 @@ export interface EstadoIntentoTarjeta {
   request_id?: string;
 }
 
+export interface AnulacionInfo {
+  motivo: string;
+  autorizado_por: string;
+  created_at: string;
+}
+
+export interface AnularVentaResponse {
+  venta_id: string;
+  estado: string;
+  anulacion: AnulacionInfo;
+  reembolso_tarjeta: string;
+  devolucion_efectivo: string;
+}
+
 export const posApi = {
   activeShift: async (): Promise<TurnoActivo> => {
     const response = await pos.get<TurnoActivo>('/turnos/activo');
+    return response.data;
+  },
+  openShifts: async (): Promise<TurnoActivo[]> => {
+    const response = await pos.get<TurnoActivo[]>('/turnos/abiertos');
     return response.data;
   },
   openShift: async (sucursalId: string, montoInicial: number): Promise<TurnoActivo> => {
@@ -224,6 +268,10 @@ export const posApi = {
   },
   changeSaleMethod: async (saleId: string, method: 'EFECTIVO' | 'TARJETA'): Promise<VentaPendiente> => {
     const response = await pos.patch<VentaPendiente>(`/ventas/${saleId}/metodo-pago`, { metodo_pago: method });
+    return response.data;
+  },
+  anularVenta: async (saleId: string, motivo: string): Promise<AnularVentaResponse> => {
+    const response = await pos.post<AnularVentaResponse>(`/ventas/${saleId}/anular`, { motivo });
     return response.data;
   },
 };

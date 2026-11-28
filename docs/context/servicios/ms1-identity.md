@@ -3,9 +3,9 @@ id: ms1-identity
 tipo: microservicio
 titulo: MS-1 · Tenant & Identity Service
 estado: parcial
-fuentes: [src/TenantIdentityService/, tests/GlobalMart.IntegrationTests/SucursalIntegrationTests.cs, globalmart-frontend/src/pages/Admin.tsx, globalmart-frontend/src/pages/AdminRoles.tsx, globalmart-frontend/src/components/admin/UsuariosList.tsx, Docker/config/kong.yaml]
+fuentes: [src/TenantIdentityService/, tests/GlobalMart.IntegrationTests/SucursalIntegrationTests.cs, tests/GlobalMart.IntegrationTests/ReactivarUsuarioIntegrationTests.cs, docs/qa/TI3-799/reporte.md, globalmart-frontend/src/pages/Admin.tsx, globalmart-frontend/src/pages/AdminRoles.tsx, globalmart-frontend/src/components/admin/UsuariosList.tsx, Docker/config/kong.yaml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-20
+ultima_revision: 2026-11-27
 depende_de: []
 publica: []
 consume: []
@@ -13,9 +13,13 @@ reglas: [RN-01, RN-07, RN-08, RN-12]
 ---
 # MS-1 · Tenant & Identity Service
 
+## Login por código de minimarket — S3-095 (2026-11-27)
+
+`Tenant.Codigo` (único, minúsculas, migración `AddCodigoToTenant`) reemplaza al GUID en el login: `POST /auth/login` recibe `{ email, password, tenantCodigo }`. `UsuarioRepository.FindByEmailAsync` busca por código normalizado (`Trim().ToLowerInvariant()`), tenant activo y usuario activo; un código inexistente devuelve el mismo 401 genérico que una contraseña incorrecta. El JWT agrega `tenant_nombre`; `tenant_id` sigue siendo el único origen del tenant en todos los MS (RN-01). La migración asigna `demo` al tenant `aaaaaaaa-…-0001` y su GUID como código al resto de tenants existentes. `JwtService.RolesDe`/`RolActivo` son la única lógica de roles (antes duplicada en `AuthController`). Pruebas: `AuthIntegrationTests` (código válido, mayúsculas/espacios, código inexistente y contraseña incorrecta) y unitarias de MS-1 aprobadas [IMPLEMENTADO].
+
 ## Administración del tenant (2026-10-27)
 
-`--bootstrap-admin` aprovisiona explícitamente un tenant y su cuenta ADMIN con `GLOBALMART_BOOTSTRAP_TENANT_ID`, `GLOBALMART_BOOTSTRAP_TENANT_NAME`, `GLOBALMART_BOOTSTRAP_ADMIN_EMAIL` y `GLOBALMART_BOOTSTRAP_ADMIN_PASSWORD`. Ejecución: `dotnet run --project src/TenantIdentityService -- --bootstrap-admin` contra la base de MS-1. Aplica migraciones y guarda la contraseña con BCrypt; no hay endpoint público de aprovisionamiento.
+**Alta de minimarket — S3-094 (2026-11-27).** `POST /api/tenants` (solo `SUPER_ADMIN`) recibe `{ nombre, codigo, adminEmail, adminPassword }` y crea en un único `SaveChanges` (transacción de EF) el `Tenant` con CL/CLP/IVA 19, una «Sucursal principal» y el usuario ADMIN asignado a ella; su ADMIN puede iniciar sesión de inmediato con el código. `GET /api/tenants` lista los minimarkets (solo `SUPER_ADMIN`). ADMIN/CAJERO → 403; código o nombre duplicado → 409 (`DuplicateTenantException`, también ante la violación del índice único); datos inválidos → 400 (`CrearTenantRequestValidator`, misma política de contraseña que `POST /users` vía `ContrasenaSegura()`). Flujo: `TenantConfigController.Crear → TenantRepository.CreateWithAdminAsync → TenantDbContext`. `--bootstrap-admin` reutiliza el mismo validador y método con `GLOBALMART_BOOTSTRAP_TENANT_ID`, `_TENANT_NAME`, `_TENANT_CODE`, `_ADMIN_EMAIL` y `_ADMIN_PASSWORD` (ejecución: `dotnet run --project src/TenantIdentityService -- --bootstrap-admin`); a diferencia de antes, ya no agrega un ADMIN a un tenant existente: responde con el mismo error de duplicado. `TenantAltaIntegrationTests` cubre alta + login inmediato, 403 de ADMIN y CAJERO, 409 por código duplicado y que un fallo al insertar el ADMIN no deja tenant ni sucursal [IMPLEMENTADO].
 
 `POST /users` acepta `tenantId` solo si coincide con el JWT y `sucursalId` opcional del tenant. `PUT /users/{id}` y `DELETE /users/{id}` modifican la tabla `Usuarios` usada por login; el listado incluye inactivos. MS-1 permite actualmente `PUT /users/{id}` y `POST /users/{id}/roles` sobre usuarios inactivos: TI3-733 no cambia ese contrato y agrega únicamente un bloqueo de interfaz. `GET /users/roles` enumera los roles base y los propios del tenant. `POST /users/roles` crea un rol con permisos heredados de CAJERO, REPONEDOR o ADMIN; `DELETE /users/roles/{id}` elimina solo roles propios no asignados. La migración `AddTenantCustomRoles` añade `TenantId` y `RolBase` a `Roles`; el filtro de EF evita consultar roles de otros tenants. `POST /users/{id}/roles` evita quitarse todos los roles con permisos ADMIN. El JWT incluye nombre y rol base, de modo que las políticas existentes funcionen con el rol propio. La revocación inmediata de JWT ya emitidos no está implementada.
 
@@ -49,9 +53,12 @@ src/TenantIdentityService/
 | POST | `/users` (alias `/api/v1/users`, `/api/users`) | JWT + ADMIN | [IMPLEMENTADO] (soporta `roles?: string[]` en el body) |
 | PUT | `/users/{id}` (alias `/api/v1/users/{id}`, `/api/users/{id}`) | JWT + ADMIN | [IMPLEMENTADO] |
 | DELETE | `/users/{id}` (alias `/api/v1/users/{id}`, `/api/users/{id}`) | JWT + ADMIN | [IMPLEMENTADO] |
+| POST | `/users/{id}/reactivate` (alias `/api/v1/users/{id}/reactivate`, `/api/users/{id}/reactivate`) | JWT + ADMIN activo | [IMPLEMENTADO] |
 | POST | `/users/{id}/roles` (alias `/api/v1/users/{id}/roles`) | JWT + ADMIN | [IMPLEMENTADO] |
 | GET/POST | `/users/roles` (mismos alias) | JWT + ADMIN | [IMPLEMENTADO] |
 | DELETE | `/users/roles/{id}` (mismos alias) | JWT + ADMIN | [IMPLEMENTADO] |
+| GET | `/tenants` (alias `/api/tenants`, `/api/v1/tenants`) | JWT + SUPER_ADMIN | [IMPLEMENTADO] S3-094 |
+| POST | `/tenants` (alias `/api/tenants`, `/api/v1/tenants`) | JWT + SUPER_ADMIN | [IMPLEMENTADO] S3-094 |
 | GET | `/tenants/{id}/config` (alias `/api/tenants`, `/api/v1/tenants`) | JWT | [IMPLEMENTADO] |
 | PUT | `/tenants/{id}/config` (alias `/api/tenants`, `/api/v1/tenants`) | JWT + ADMIN | [IMPLEMENTADO] |
 | GET | `/sucursales` (alias `/api/sucursales`) | JWT | [IMPLEMENTADO] |
@@ -78,14 +85,22 @@ src/TenantIdentityService/
 - `UsuarioRepository.DeactivateAsync` ejecuta un UPDATE de `Usuarios.Activo = false` filtrado por tenant e ID. No elimina filas ni altera otros campos.
 - `204` para usuario existente, incluso ya inactivo; `404` para ID inexistente o de otro tenant; `401` sin JWT y `403` sin rol ADMIN.
 - [DesactivarUsuarioIntegrationTests](../../../tests/GlobalMart.IntegrationTests/DesactivarUsuarioIntegrationTests.cs): seis métodos, siete casos (la teoría 404 distingue otro tenant e ID inexistente). Verifican fila conservada, otros campos intactos, autodesactivación rechazada, idempotencia y autorización. Conexión estándar de la factoría y esquema PostgreSQL aislado por caso.
-- Las pruebas del 2026-10-06 cubrían el esquema antiguo `users`; el flujo unificado del 2026-10-27 compila, pero su integración PostgreSQL está [NO VERIFICADA].
+- La regresión TI3-799 ejecutó el flujo unificado sobre PostgreSQL 16 real: 33/33 pruebas de desactivación, usuarios y autenticación aprobadas.
+
+### POST /api/v1/users/{id}/reactivate — TI3-799
+
+- Alias existentes por controlador: `/users/{id}/reactivate` y `/api/users/{id}/reactivate`. Requiere JWT con rol `ADMIN`.
+- Antes de escribir, obtiene `tenant_id` y `sub`/`NameIdentifier` del JWT y consulta `Usuarios` para confirmar que el ADMIN solicitante continúa activo. Un ADMIN desactivado con JWT todavía vigente recibe 403.
+- `UsuarioRepository.ReactivateAsync` actualiza únicamente `Usuarios.Activo=true` con filtro simultáneo por ID y tenant. No modifica contraseña, roles, sucursales, fechas ni historial.
+- `204` para usuario reactivado o ya activo; `404` para inexistente o ajeno; `401` sin autenticación/claims válidos y `403` para rol no autorizado o ADMIN inactivo.
+- `ReactivarUsuarioIntegrationTests` aprobó 8/8 casos con PostgreSQL 16 aislado, incluido el ciclo login 200 → baja → login 401 → reactivación → login 200 y preservación de relaciones.
 
 ### Contrato de Administración TI3-672 / TI3-733
 
 - La pantalla `/admin/*` queda disponible solo para claims `ADMIN` o `SUPER_ADMIN`. CAJERO no ve su acceso y es redirigido a `/pos`; la autorización del controlador conserva `403` como defensa independiente del frontend [IMPLEMENTADO].
-- La UI permite listar, crear, editar y desactivar usuarios. Activos e inactivos permanecen visibles con indicador textual; para inactivos, TI3-733 bloquea en frontend la edición de email y la modificación de roles, sin atribuir ese bloqueo a MS-1. La reactivación no se expone ni tiene endpoint.
+- La UI permite listar, crear, editar y desactivar usuarios. Activos e inactivos permanecen visibles con indicador textual; para inactivos, TI3-733 bloquea en frontend la edición de email y la modificación de roles, sin atribuir ese bloqueo a MS-1. MS-1 expone reactivación desde TI3-799; la acción frontend sigue fuera de alcance.
 - Errores vigentes: `400` para datos inválidos o autodesactivación según la operación; `401` sin autenticación o claims requeridos; `403` sin rol autorizado; `404` para ID inexistente o perteneciente a otro tenant; `409` para email duplicado al editar.
-- `UsuarioRepository.FindByEmailAsync` exige el tenant indicado y `Usuario.Activo=true`, y carga roles y sucursales para autenticar. DELETE marca inactivo ese mismo registro, de modo que el siguiente login falla con el mismo 401 genérico. `IUsuarioRepository` es el único repositorio de usuarios desde S3-003; no se implementó revocación de JWT emitidos.
+- `UsuarioRepository.FindByEmailAsync` exige el código de minimarket (`Tenant.Codigo`, tenant activo) y `Usuario.Activo=true`, y carga roles y sucursales para autenticar. DELETE marca inactivo ese mismo registro, de modo que el siguiente login falla con el mismo 401 genérico. `IUsuarioRepository` es el único repositorio de usuarios desde S3-003; no se implementó revocación de JWT emitidos.
 
 ### PUT /tenants/{id}/config — TI3-458 / TI3-459
 
@@ -234,6 +249,7 @@ bloquea la operación. La integración entre procesos desplegados queda [NO VERI
 Tenant
   id             GUID PK
   nombre         string
+  codigo         string? único, minúsculas (login, ej: "demo")
   pais           string (ej: "CL", "AR", "US")
   moneda         string (ej: "CLP", "ARS", "USD")
   idioma         string (ej: "es", "en")
@@ -300,9 +316,10 @@ Consumidores actuales de `SucursalId` (como `Guid`, sin FK por ser otro microser
 
 **Notas de implementación:**
 - `active_role` se determina por prioridad: SUPER_ADMIN > ADMIN > CAJERO > REPONEDOR > CLIENTE_AFILIADO
-- `sucursal_id` mencionado en el ContextMaster NO está en el JWT real generado [DISCREPANCIA]
+- `sucursal_id` se emite en el JWT tomando la primera asignación de `UsuarioSucursales` (cadena vacía `""` si el usuario no tiene sucursal asignada)
 - Expiración: configurable via `Jwt:ExpirationHours` (default 8 horas)
 - SUPER_ADMIN no puede ser asignado por un ADMIN (protección en UsuarioController)
+- Seed de desarrollo (`Data/SeedData.cs`, S3-096): minimarkets `demo` y `donpepe` con CAJERO, ADMIN y sucursal, y `superadmin@globalmart.cl` (SUPER_ADMIN) en el tenant de plataforma `globalmart`; cada registro se crea solo si falta. Credenciales e IDs en [[como-ejecutar]].
 
 ## Multi-tenant en MS-1
 
@@ -312,7 +329,7 @@ El TenantMiddleware extrae `tenant_id` del JWT e inyecta en `TenantDbContext.Cur
 
 - Passwords: BCrypt hash [IMPLEMENTADO]
 - JWT: validado en cada endpoint excepto `/auth/login` [IMPLEMENTADO]
-- Seed de dev: `cajero@demo.cl` (ver contraseña en [[como-ejecutar]]) / tenantId: `aaaaaaaa-0000-0000-0000-000000000001` [SOLO EN DESARROLLO]
+- Seed de dev: minimarkets `demo` y `donpepe` y SUPER_ADMIN en `globalmart` (ver [[como-ejecutar]]) [SOLO EN DESARROLLO]
 - Un admin NO puede desactivarse a sí mismo [IMPLEMENTADO]
 
 ## Kong Gateway
@@ -329,7 +346,7 @@ GET/POST/PUT/DELETE /api/tenants
 
 ## Tests
 
-- **Seed de desarrollo:** crea el tenant, `cajero@demo.cl` (CAJERO) y `admin@demo.cl` (ADMIN) si faltan, también en BD ya sembradas (S2-112) [IMPLEMENTADO]
+- **Seed de desarrollo:** crea `demo`, `donpepe` y `globalmart` con sus usuarios si faltan, también en BD ya sembradas (S2-112, S3-096). Verificado el 2026-11-27 contra bases vacías: los cinco usuarios inician sesión por código y cada ADMIN lista solo los usuarios de su minimarket [IMPLEMENTADO]
 - **Tests unitarios:** `CrearUsuarioDtoValidatorTests` (16 casos cubriendo nombre, email y contraseña fuerte) [IMPLEMENTADO]
 - **Tests de integración:** `AuthIntegrationTests` (login y emisión de JWT), `UserIntegrationTests` (POST /users, hasheo BCrypt, asignación tenant_id, validación y control de duplicados) y `SucursalIntegrationTests` (PUT/DELETE, autorización, aislamiento, baja lógica, historial y regresión POST/GET) [IMPLEMENTADO]
 - **Tests manuales:** vía Swagger UI en `/swagger`
