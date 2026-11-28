@@ -7,17 +7,16 @@
 import assert from 'node:assert/strict';
 
 const MS1 = 'http://localhost:5124', MS3 = 'http://localhost:5203', MS4 = 'http://localhost:5205', MS5 = 'http://localhost:5000';
-const tenantId = 'aaaaaaaa-0000-0000-0000-000000000001';
 
 async function call(url, token, body, method = body ? 'POST' : 'GET') {
   const res = await fetch(url, {
     method,
-    headers: { 'Content-Type': 'application/json', 'x-tenant-id': tenantId, ...(token && { Authorization: `Bearer ${token}` }) },
+    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
     body: body && JSON.stringify(body),
   });
   return { status: res.status, body: await res.json().catch(() => null) };
 }
-const login = async email => (await call(`${MS1}/auth/login`, null, { email, password: 'demo1234', tenantId })).body.token;
+const login = async email => (await call(`${MS1}/auth/login`, null, { email, password: 'demo1234', tenantCodigo: 'demo' })).body.token;
 const dia = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const ok = (r, what) => (assert.ok(r.status < 300, `${what} → HTTP ${r.status} ${JSON.stringify(r.body)}`), r.body);
 
@@ -78,4 +77,8 @@ assert.equal(cantidad(despues, temprano.id), 2, 'El lote que vence antes baja pr
 assert.equal(cantidad(despues, tardio.id), 5, 'El lote tardío no se toca');
 const stock = ok(await call(`${MS4}/stock/${producto.id}?sucursal_id=${sucursalId}`, admin), 'GET /stock/{id}');
 assert.equal(stock.cantidadActual, 7, 'Stock agregado 10 − 3');
-console.log('[3] OK: temprano 5→2, tardío 5→5, stock agregado 7. FEFO verificado de punta a punta.');
+await new Promise(r => setTimeout(r, 3000));
+const estable = await lotes();
+assert.equal(cantidad(estable, temprano.id), 2, 'El evento no descuenta el lote dos veces');
+assert.equal(cantidad(estable, tardio.id), 5, 'El lote tardío permanece intacto');
+console.log('[3] OK: temprano 5→2, tardío 5→5, stock agregado 7 y descuento único. FEFO verificado de punta a punta.');
