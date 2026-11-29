@@ -68,8 +68,8 @@ export const test = base.extend<{ app: Page; electron: ElectronApplication; apiE
   },
 });
 
-export async function login(page: Page, email: string) {
-  await page.getByLabel('Código de minimarket').fill(tenantCodigo);
+export async function login(page: Page, email: string, minimarket = tenantCodigo) {
+  await page.getByLabel('Código de minimarket').fill(minimarket);
   await page.locator('input[type=email]').fill(email);
   await page.locator('input[type=password]').fill('demo1234');
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click();

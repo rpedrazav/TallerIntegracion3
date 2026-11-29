@@ -5,7 +5,7 @@ titulo: MS-4 · Warehouse & Inventory Service
 estado: parcial
 fuentes: [src/WarehouseInventoryService/, src/WarehouseInventoryService/Repositories/StockRepository.cs, src/WarehouseInventoryService/Data/SeedData.cs, tests/GlobalMart.Tests/MS4_Warehouse/, tests/GlobalMart.IntegrationTests/StockConsumerIntegrationTests.cs, scripts/e2e-fefo.mjs, docs/qa/fefo-consumer/reporte.md, docs/qa/S3-056/reporte.md, Docker/docker-compose.yml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-28
+ultima_revision: 2026-11-29
 depende_de: [ms5-pos]
 publica: [sale.completed.error]
 consume: [sale.completed]
@@ -19,7 +19,7 @@ reglas: [RN-04, RN-05, RF-09, RF-10, WI-04, WI-05, WI-13, WI-14]
 
 Repetir devuelve 200 con `registros_creados=0`, sin reponer stock consumido ni duplicar lotes. Completa lotes solo si no existe ninguno y hay stock positivo. Una carrera de escritura devuelve 409 para reintentar; validación: 400 sucursal vacía, 404 ajena/inactiva, 503 dependencia fallida; JWT/rol siguen 401/403. Fuera de Development devuelve 404.
 
-El arranque Development pasa explícitamente los perfiles Demo (30 productos) y Don Pepe (8 productos `30000000-…-0001..0008`). Sucursales `cccccccc-…-0001` y `cccccccc-…-0002`, alineadas con MS-1. No borra ni migra registros antiguos de la sucursal `bbbbbbbb-…-0001`. [Evidencia](../../qa/S3-103/reporte.md).
+El arranque Development pasa explícitamente los perfiles Demo (31 productos) y Don Pepe (9 productos `30000000-…-0001..0009`). S3-113 agrega los IDs `20000000-0000-0000-0000-000000000031` y `30000000-0000-0000-0000-000000000009`, con stock y lotes en `cccccccc-…-0001` y `cccccccc-…-0002` respectivamente. Se conserva el mecanismo de S3-103, incluido el stock existente y los registros históricos de la sucursal anterior. [Evidencia S3-103](../../qa/S3-103/reporte.md).
 
 ## S3-101 — Recepción interna sin Kafka (2026-11-28)
 

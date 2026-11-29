@@ -11,7 +11,7 @@ public static class SeedData
 
     public static readonly Guid DonPepeTenantId = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000002");
     public static readonly Guid DonPepeSucursalId = Guid.Parse("cccccccc-0000-0000-0000-000000000002");
-    public static readonly Guid[] DonPepeProductoIds = Enumerable.Range(1, 8)
+    public static readonly Guid[] DonPepeProductoIds = Enumerable.Range(1, 9)
         .Select(i => Guid.Parse($"30000000-0000-0000-0000-{i:000000000000}")).ToArray();
 
     /// <summary>
@@ -63,7 +63,8 @@ public static class SeedData
         Guid.Parse("20000000-0000-0000-0000-000000000027"), // Galletas Chocochips
         Guid.Parse("20000000-0000-0000-0000-000000000028"), // Barra Chocolate
         Guid.Parse("20000000-0000-0000-0000-000000000029"), // Barra de Cereal
-        Guid.Parse("20000000-0000-0000-0000-000000000030")  // Gomitas Frutales
+        Guid.Parse("20000000-0000-0000-0000-000000000030"), // Gomitas Frutales
+        Guid.Parse("20000000-0000-0000-0000-000000000031")  // Demostración fiscal SII Demo
     };
 
     // La transacción serializable evita que dos seeds concurrentes dupliquen lotes.

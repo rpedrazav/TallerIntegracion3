@@ -117,7 +117,8 @@ public sealed class DteIntegrationTests
         {
             TenantId = tenantId,
             TipoDocumento = "BOLETA",
-            Activa = true
+            Activa = true,
+            RutEmisor = "76.123.456-0"
         });
         await db.SaveChangesAsync();
     }

@@ -58,7 +58,7 @@ public sealed class InventorySeedTenantTests : IAsyncLifetime
         Inventory.Data.SeedData.Initialize(db, Inventory.Data.SeedData.DemoTenantId,
             Inventory.Data.SeedData.DemoSucursalId, Inventory.Data.SeedData.ProductoIds);
         var demo = await db.Stocks.IgnoreQueryFilters().AsNoTracking().OrderBy(s => s.ProductoId).Select(s => s.CantidadActual).ToArrayAsync();
-        var handler = new CatalogHandler();
+        var handler = new CatalogHandler { IncludeFiscalProduct = true };
         using var server = Server(handler);
         using var client = server.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", Token(Inventory.Data.SeedData.DonPepeTenantId));
@@ -71,10 +71,10 @@ public sealed class InventorySeedTenantTests : IAsyncLifetime
         Assert.Equal(0, summary.GetProperty("registros_creados").GetInt32());
         db.ChangeTracker.Clear();
         var stocks = await db.Stocks.IgnoreQueryFilters().Where(s => s.TenantId == Inventory.Data.SeedData.DonPepeTenantId).ToListAsync();
-        Assert.Equal(8, stocks.Count);
+        Assert.Equal(9, stocks.Count);
         Assert.All(stocks, s => Assert.Equal(Inventory.Data.SeedData.DonPepeSucursalId, s.SucursalId));
         var lotes = await db.Lotes.IgnoreQueryFilters().Where(l => l.TenantId == Inventory.Data.SeedData.DonPepeTenantId).ToListAsync();
-        Assert.Equal(16, lotes.Count);
+        Assert.Equal(18, lotes.Count);
         foreach (var stock in stocks) Assert.Equal(stock.CantidadActual, lotes.Where(l => l.ProductoId == stock.ProductoId).Sum(l => l.Cantidad));
         Assert.Equal(demo, await db.Stocks.IgnoreQueryFilters().Where(s => s.TenantId == Inventory.Data.SeedData.DemoTenantId)
             .OrderBy(s => s.ProductoId).Select(s => s.CantidadActual).ToArrayAsync());
@@ -85,7 +85,23 @@ public sealed class InventorySeedTenantTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, third.StatusCode);
         db.ChangeTracker.Clear();
         Assert.Equal(0, (await db.Stocks.IgnoreQueryFilters().SingleAsync(s => s.ProductoId == stocks[0].ProductoId)).CantidadActual);
-        Assert.Equal(76, await db.Lotes.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(80, await db.Lotes.IgnoreQueryFilters().CountAsync());
+        var productosFiscales = new[]
+        {
+            (ProductoId: Guid.Parse("20000000-0000-0000-0000-000000000031"),
+                TenantId: Inventory.Data.SeedData.DemoTenantId, SucursalId: Inventory.Data.SeedData.DemoSucursalId),
+            (ProductoId: Guid.Parse("30000000-0000-0000-0000-000000000009"),
+                TenantId: Inventory.Data.SeedData.DonPepeTenantId, SucursalId: Inventory.Data.SeedData.DonPepeSucursalId)
+        };
+        foreach (var fiscal in productosFiscales)
+        {
+            var stock = await db.Stocks.IgnoreQueryFilters().SingleAsync(s => s.ProductoId == fiscal.ProductoId);
+            Assert.Equal((fiscal.TenantId, fiscal.SucursalId), (stock.TenantId, stock.SucursalId));
+            var lotesFiscales = await db.Lotes.IgnoreQueryFilters().Where(l => l.ProductoId == fiscal.ProductoId).ToListAsync();
+            Assert.Equal(2, lotesFiscales.Count);
+            Assert.All(lotesFiscales, l => Assert.Equal((fiscal.TenantId, fiscal.SucursalId), (l.TenantId, l.SucursalId)));
+            Assert.NotEqual(lotesFiscales[0].FechaVencimiento, lotesFiscales[1].FechaVencimiento);
+        }
         Assert.True(handler.CatalogPages >= 6); // Dos páginas por ejecución.
     }
 
@@ -181,6 +197,7 @@ public sealed class InventorySeedTenantTests : IAsyncLifetime
     private sealed class CatalogHandler : HttpMessageHandler
     {
         public string Scenario { get; init; } = "";
+        public bool IncludeFiscalProduct { get; init; }
         public int CatalogPages { get; private set; }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -194,9 +211,12 @@ public sealed class InventorySeedTenantTests : IAsyncLifetime
             var second = request.RequestUri.Query.Contains("page=2&");
             if (Scenario == "second-page-fails" && second) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
             if (Scenario == "malformed") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("invalid") });
+            var productos = Inventory.Data.SeedData.DonPepeProductoIds;
+            var totalCount = IncludeFiscalProduct ? productos.Length : 8;
+            const int primeraPagina = 4;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new {
-                data = Inventory.Data.SeedData.DonPepeProductoIds.Skip(second ? 4 : 0).Take(4).Select(id => new {
-                    id, tenantId = Scenario == "foreign-product" ? Inventory.Data.SeedData.DemoTenantId : tenant, isActive = true }), totalCount = 8
+                data = productos.Skip(second ? primeraPagina : 0).Take(second ? totalCount - primeraPagina : primeraPagina).Select(id => new {
+                    id, tenantId = Scenario == "foreign-product" ? Inventory.Data.SeedData.DemoTenantId : tenant, isActive = true }), totalCount
             }) });
         }
     }

@@ -125,11 +125,13 @@ API_MODE=local npm start     # Tráfico vía Kong (:8000) hacia los servicios de
 
 | Código | Minimarket | Usuarios | Tenant ID | Sucursal | Catálogo MS-3 |
 |---|---|---|---|---|---|
-| `demo` | Minimarket Demo | `cajero@demo.cl` (CAJERO), `admin@demo.cl` (ADMIN) | `aaaaaaaa-0000-0000-0000-000000000001` | `cccccccc-0000-0000-0000-000000000001` | 30 productos `20000000-…-0001..0030`, códigos `7801000000xx` |
-| `donpepe` | Minimarket Don Pepe | `cajero@donpepe.cl` (CAJERO), `admin@donpepe.cl` (ADMIN) | `aaaaaaaa-0000-0000-0000-000000000002` | `cccccccc-0000-0000-0000-000000000002` | 8 productos `30000000-…-0001..0008`, códigos `7802000000xx` |
+| `demo` | Minimarket Demo | `cajero@demo.cl` (CAJERO), `admin@demo.cl` (ADMIN) | `aaaaaaaa-0000-0000-0000-000000000001` | `cccccccc-0000-0000-0000-000000000001` | 31 productos `20000000-…-0001..0031`, códigos `7801000000xx` |
+| `donpepe` | Minimarket Don Pepe | `cajero@donpepe.cl` (CAJERO), `admin@donpepe.cl` (ADMIN) | `aaaaaaaa-0000-0000-0000-000000000002` | `cccccccc-0000-0000-0000-000000000002` | 9 productos `30000000-…-0001..0009`, códigos `7802000000xx` |
 | `globalmart` | GlobalMart OS (plataforma) | `superadmin@globalmart.cl` (SUPER_ADMIN, alta de minimarkets) | `aaaaaaaa-0000-0000-0000-000000000099` | — | — |
 
 **Inventario MS-4 (S3-103).** En Development, el arranque siembra ambos perfiles de la tabla: stock reproducible de 10–100, mínimo 5 y lotes a 30/90 días. Repetir conserva stock y lotes existentes; no repone ventas consumidas. Se corrige la sucursal Demo a `cccccccc-…-0001`; los registros históricos bajo `bbbbbbbb-…-0001` se conservan, no se migran automáticamente.
+
+**Demo fiscal (S3-113).** El último artículo de cada perfil vale CLP 560 netos y una unidad genera una boleta de CLP 666. MS-3 siembra el catálogo únicamente cuando el tenant aún no tiene productos. Preparar bases exclusivas desde cero para la demo. [Guion](../../defensa-sprint3/demo-sii.md).
 
 Para completar el catálogo actual de un tenant, usar su JWT de ADMIN y una sucursal activa propia:
 ```bash

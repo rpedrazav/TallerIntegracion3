@@ -13,6 +13,10 @@ reglas: []
 ---
 # Estado Real de Implementación — GlobalMart OS
 
+## S3-113 — Guion de demo del SII simulado (2026-11-29)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] Los seeds de Development agregan un artículo unitario de CLP 560 por minimarket para provocar un DTE rechazado de CLP 666. El ensayo automatizado en Electron real completó cuatro ventas y mostró ambos libros en 20,514 s, con persistencia y aislamiento verificados. Los catálogos históricos requieren preparación de datos y el clúster queda [NO VERIFICADO]. [Guion](../defensa-sprint3/demo-sii.md) · [Evidencia](../qa/S3-113/reporte.md).
+
 ## S3-111 — Libro de boletas en Admin (2026-11-29)
 
 [IMPLEMENTADO] `/admin/boletas` lista las boletas del tenant del ADMIN activo con folio, fecha local, total CLP y estado SII. Los filtros incluyen ambos días según la zona IANA del tenant. Kong local publica el GET del listado separado de emisión y detalle. Publicación remota [NO VERIFICADO]. [Evidencia](../qa/S3-111/reporte.md).

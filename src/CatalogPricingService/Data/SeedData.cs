@@ -4,7 +4,7 @@ using CatalogPricingService.Models;
 namespace CatalogPricingService.Data;
 
 /// <summary>
-/// TI3-256: Script de seed de desarrollo con 30 productos variados
+/// TI3-256: Script de seed de desarrollo con productos variados
 /// (frutas, carnes, lácteos, snacks) con códigos de barras, precios y categorías.
 /// </summary>
 public static class SeedData
@@ -29,7 +29,7 @@ public static class SeedData
 
     /// <summary>
     /// Catálogo propio de Don Pepe, distinto del demo (otros nombres, códigos de barras 7802…).
-    /// IDs de producto 30000000-…-0001 a 0008 para el seed de MS-4.
+    /// IDs de producto 30000000-…-0001 a 0009 para el seed de MS-4.
     /// </summary>
     public static void InitializeDonPepe(CatalogDbContext context)
     {
@@ -43,6 +43,7 @@ public static class SeedData
             ("Empanada de Pino Horneada", 1800m), ("Queso Mantecoso Laminado 250g", 3290m),
             ("Mermelada de Mora Casera 400g", 2490m), ("Té Ceylán 100 bolsitas", 2990m),
             ("Harina Sin Polvos 1kg", 1390m), ("Aceite Vegetal 1L", 2190m),
+            ("Demostración fiscal SII Don Pepe", 560m),
         ];
         for (var i = 0; i < items.Length; i++)
         {
@@ -493,12 +494,24 @@ public static class SeedData
                 EsPesoVariable = false,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
+            },
+            new() {
+                Id = Guid.Parse("20000000-0000-0000-0000-000000000031"),
+                TenantId = DemoTenantId,
+                Nombre = "Demostración fiscal SII Demo",
+                CodigoBarras = "780100000031",
+                CategoriaId = CatSnacks,
+                UomBaseId = UomUnidad,
+                PrecioBase = 560m,
+                EsPesoVariable = false,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
             }
         };
 
         context.Productos.AddRange(productos);
 
-        // 3. Precios por sucursal para cada uno de los 30 productos
+        // 3. Precios por sucursal para los productos sembrados
         foreach (var p in productos)
         {
             context.Precios.Add(new Precio
