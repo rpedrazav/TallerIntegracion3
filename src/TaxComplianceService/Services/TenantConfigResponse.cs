@@ -16,4 +16,6 @@ public class TenantConfigResponse
 
     /// <summary>Moneda ISO del tenant (ej: CLP). Define cómo se redondean los importes.</summary>
     public string? Moneda { get; set; }
+
+    public string? ZonaHoraria { get; set; }
 }

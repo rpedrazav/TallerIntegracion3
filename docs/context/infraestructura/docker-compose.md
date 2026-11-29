@@ -5,7 +5,7 @@ titulo: Docker Compose — Infraestructura de Desarrollo
 estado: implementado
 fuentes: [Docker/docker-compose.yml, Docker/env.example, Docker/scripts/, Docker/simulator/server.js]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-24
+ultima_revision: 2026-11-29
 depende_de: [stack]
 publica: []
 consume: []
@@ -14,6 +14,8 @@ reglas: []
 # Docker Compose — Infraestructura de Desarrollo
 
 > 16 servicios definidos en `Docker/docker-compose.yml`: 8 instancias PostgreSQL 16 aisladas por microservicio (`5433`–`5440`), Zookeeper + Kafka + inicializador de topics + Kafdrop, Simulador de Pasarela de Pagos (`payment-simulator`), Kong 3.6 DB-less, Prometheus + Grafana y un contenedor auxiliar `frontend`. Los microservicios .NET (MS-1 a MS-5) se ejecutan en el host (`./run-apis.sh` / `run-apis.bat`) y son alcanzados desde Kong vía `host.docker.internal`.
+
+`payment-simulator` también ejecuta el SII simulado. Compose publica `${SIMULATOR_PORT:-5050}:5050`. Los scripts `run-apis` consultan el mapeo efectivo, configuran `Sii__BaseUrl` para MS-2 en el host y esperan el health check. Conservan un override explícito. [Contrato y topología](../dominio/dte-sii-simulado.md).
 
 ## Servicios definidos (verificados en `Docker/docker-compose.yml`)
 

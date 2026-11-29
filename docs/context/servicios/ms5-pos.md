@@ -5,13 +5,19 @@ titulo: MS-5 · POS & Cart Service
 estado: parcial
 fuentes: [src/POSCartService/, Docker/simulator/server.js, tests/GlobalMart.IntegrationTests/TurnoIntegrationTests.cs, tests/GlobalMart.IntegrationTests/SucursalOperativaIntegrationTests.cs, tests/GlobalMart.IntegrationTests/PaymentSimulatorIntegrationTests.cs, tests/GlobalMart.IntegrationTests/PaymentRetrySafetyTests.cs, tests/GlobalMart.IntegrationTests/CobroSeguroIntegrationTests.cs, docs/qa/S2-035/reporte.md, docs/qa/TI3-773/reporte.md, tests/GlobalMart.IntegrationTests/CobrarTarjetaIntegrationTests.cs, tests/GlobalMart.IntegrationTests/PaymentEventSequenceContractTests.cs, tests/GlobalMart.IntegrationTests/VentaDteIntegrationTests.cs]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-28
+ultima_revision: 2026-11-29
 depende_de: [ms1-identity, ms2-tax, ms3-catalog]
 publica: [sale.completed, sale.reversed]
 consume: []
 reglas: [RN-01, RN-02, RN-03, RN-06, RF-02, RF-03, RF-04, RF-05, RF-06, RF-07]
 ---
 # MS-5 · POS & Cart Service
+
+Desde S3-110, la solicitud de emisión de MS-5 a MS-2 agrega `peso_kg` únicamente cuando el ítem persistido tiene `PesoKg`. La cantidad facturable y el precio se envían como antes. MS-2 usa el campo opcional para guardar la unidad `kg` en el snapshot. [Contrato](../dominio/dte-sii-simulado.md).
+
+## S3-101 — Transporte HTTP del outbox
+
+OutboxPublisherService depende de IOutboxTransport; IKafkaProducerService hereda ese contrato. `Kafka:Enabled=true` (predeterminado) conserva Kafka; false selecciona InventoryHttpTransport. Envía sale.completed a MS-4 con X-Service-Key, timeout de 10 s y sin seguir redirecciones. Solo 204 permite marcar PUBLICADO. Conserva EventId, payload, reservas, backoff y máximo de intentos existentes. sale.reversed y otros topics fallan explícitamente en modo HTTP y permanecen auditables como PENDIENTE/FALLIDO, sin simular entrega. [Configuración](../proyecto/como-ejecutar.md) y [prueba de respuesta perdida](../../qa/S3-101/reporte.md). Despliegue remoto [NO VERIFICADO].
 
 ## S2-055 / TI3-686 — Verificación desde Electron
 

@@ -5,7 +5,11 @@ titulo: MS-2 · Tax & Compliance Service
 estado: parcial
 fuentes: [src/TaxComplianceService/, src/POSCartService/Services/TaxClient.cs, tests/GlobalMart.IntegrationTests/DteIntegrationTests.cs, docs/qa/S3-108/reporte.md]
 verificado_contra_codigo: true
+<<<<<<< HEAD
 ultima_revision: 2026-11-28
+=======
+ultima_revision: 2026-11-29
+>>>>>>> dev
 depende_de: [ms1-identity]
 publica: []
 consume: []
@@ -13,7 +17,23 @@ reglas: [RN-03, RF-05, RF-08, TC-01]
 ---
 # MS-2 · Tax & Compliance Service
 
+<<<<<<< HEAD
 > Calcula impuestos (IVA) y emite boletas electrónicas tipo 39 contra un SII simulado. Certificados, CAF e integración con el SII real quedan fuera del alcance académico.
+=======
+> Calcula impuestos (IVA) para ventas del POS y emite boleta tipo 39 mediante `POST /api/dte` con SII simulado. La emisión fiscal real queda fuera de alcance.
+
+## S3-109 — Emisor fiscal por tenant
+
+[IMPLEMENTADO] La migración `AddDatosFiscalesEmisor` agrega cuatro columnas anulables a `ConfiguracionFiscal`. En Development, MS-2 aplica el seed de `demo` y `donpepe` después de migrar. El seed inserta `BOLETA` activa cuando aún no existe una fila `BOLETA` o `39` para ese tenant. Preserva las configuraciones anteriores, sus folios y las secuencias. Las filas históricas sin RUT válido requieren completar sus datos antes de emitir nuevas boletas.
+
+`POST /api/dte` valida el RUT de la configuración activa por módulo 11 y devuelve 400 antes de emitir si es inválido o falta. Cada nueva boleta guarda el emisor del tenant del JWT en el XML. El acceso idempotente por venta conserva el documento existente. [Contrato](../dominio/dte-sii-simulado.md) · [Evidencia](../../qa/S3-109/reporte.md).
+
+Kong local entrega `POST /api/dte` a MS-2 con JWT. MS-2 usa `Sii:BaseUrl=http://localhost:5050` para llegar al contenedor del simulador mediante el puerto publicado por Compose. `Sii__BaseUrl` permite sobrescribir la URL. [Evidencia S3-112](../../qa/S3-112/reporte.md).
+
+[IMPLEMENTADO] `GET /api/dte/{id}` recupera el DTE del tenant autenticado. Comparte DTO con POST y lee el emisor de su XML histórico. La migración `AddDetalleItemsDte` agrega `DetalleItemsJson` anulable. Los DTE previos siguen consultables con `items: null`. [Evidencia S3-110](../../qa/S3-110/reporte.md).
+
+[IMPLEMENTADO] `GET /api/dte?desde=&hasta=` lista boletas del tenant para el rol asignado y activo `ADMIN`. Usa `CreadoEn`, la zona horaria de MS-1 y una proyección sin XML ni ítems fiscales. Ordena por fecha y folio descendentes. [Evidencia S3-111](../../qa/S3-111/reporte.md).
+>>>>>>> dev
 
 ## Estructura del proyecto
 

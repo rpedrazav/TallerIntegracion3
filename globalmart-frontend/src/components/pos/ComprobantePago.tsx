@@ -1,5 +1,6 @@
-import React from 'react';
-import type { VentaPendiente } from '../../api/client';
+import React, { useEffect, useState } from 'react';
+import { dteApi } from '../../api/client';
+import type { DteResponse, VentaPendiente } from '../../api/client';
 import { buildSafeReceiptData } from './receiptData';
 import './ComprobantePago.css';
 
@@ -20,7 +21,36 @@ export default function ComprobantePago({
   cashReceived,
   onPrint,
 }: ComprobantePagoProps) {
-  const receipt = buildSafeReceiptData(venta, { reference, change, cashReceived });
+  const documentoId = venta.documento_id;
+  const ventaId = venta.id;
+  const [intento, setIntento] = useState(0);
+  const [consulta, setConsulta] = useState<{ clave: string; dte: DteResponse | null }>();
+  const clave = `${ventaId}:${documentoId}:${intento}`;
+
+  useEffect(() => {
+    if (!documentoId) return;
+    const controller = new AbortController();
+    dteApi.getById(documentoId, controller.signal).then(dte => {
+      if (!controller.signal.aborted) {
+        setConsulta({ clave, dte: dte.id === documentoId && dte.ventaId === ventaId ? dte : null });
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setConsulta({ clave, dte: null });
+    });
+    return () => controller.abort();
+  }, [clave, documentoId, ventaId]);
+
+  if (documentoId && consulta?.clave !== clave) return <p role="status">Consultando boleta electrónica…</p>;
+  const dte = documentoId ? consulta?.dte ?? undefined : undefined;
+  if (documentoId && !dte) {
+    return (
+      <div>
+        <p role="alert">No se pudo consultar la boleta electrónica. El cobro sigue confirmado.</p>
+        <button type="button" onClick={() => setIntento(actual => actual + 1)}>Reintentar consulta</button>
+      </div>
+    );
+  }
+  const receipt = buildSafeReceiptData(venta, { reference, change, cashReceived, dte });
 
   const handlePrint = () => {
     if (onPrint) {
@@ -39,13 +69,28 @@ export default function ComprobantePago({
       <div className="comprobante-ticket">
         {/* Rótulo destacado como simulado (S2-108) */}
         <div className="comprobante-ticket__header">
-          <p className="comprobante-ticket__title">GLOBALMART OS</p>
+          <p className="comprobante-ticket__title">{dte ? 'Boleta electrónica' : 'GLOBALMART OS'}</p>
           <div className="comprobante-ticket__simulated-badge" role="status">
             {receipt.rotuloSimulado}
           </div>
-          <div className="comprobante-ticket__dte-notice">
-            {receipt.avisoNoTributario}
-          </div>
+          {dte ? (
+            <div>
+              {dte.emisor ? (
+                <>
+                  <p>{dte.emisor.razonSocial}</p>
+                  {dte.emisor.rut && <p>RUT {dte.emisor.rut}</p>}
+                  {dte.emisor.giro && <p>{dte.emisor.giro}</p>}
+                  {dte.emisor.direccion && <p>{dte.emisor.direccion}</p>}
+                </>
+              ) : <p>Emisor histórico no disponible</p>}
+              <p role="status">Estado SII: {dte.estado}</p>
+            </div>
+          ) : (
+            <div className="comprobante-ticket__dte-notice">
+              <div>{receipt.avisoNoTributario}</div>
+              <div>No hay boleta electrónica disponible.</div>
+            </div>
+          )}
         </div>
 
         {/* Metadatos autoritativos de la venta (GET /ventas/{id}) */}
@@ -65,12 +110,14 @@ export default function ComprobantePago({
         </div>
 
         {/* Detalle de ítems de la venta */}
+        {dte && !dte.detalleDisponible && <p>Detalle histórico no disponible</p>}
         {receipt.items.length > 0 && (
           <table className="comprobante-ticket__items-table" aria-label="Detalle de productos">
             <thead>
               <tr>
                 <th>Ítem</th>
                 <th style={{ textAlign: 'center' }}>Cant</th>
+                {dte && <><th>Precio unit.</th><th>Neto</th><th>IVA</th></>}
                 <th style={{ textAlign: 'right' }}>Total</th>
               </tr>
             </thead>
@@ -86,9 +133,11 @@ export default function ComprobantePago({
                     )}
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    {item.pesoKg != null ? `${item.pesoKg.toFixed(3)}kg` : item.cantidad}
+                    {item.pesoKg != null ? `${item.pesoKg.toFixed(3)}kg` : item.cantidad.toLocaleString('es-CL')}
+                    {item.unidad && ` ${item.unidad}`}
                   </td>
-                  <td style={{ textAlign: 'right' }}>{money(item.subtotal)}</td>
+                  {dte && <><td>{money(item.precioUnitario)}</td><td>{money(item.subtotal)}</td><td>{item.iva != null && money(item.iva)}</td></>}
+                  <td style={{ textAlign: 'right' }}>{money(item.total ?? item.subtotal)}</td>
                 </tr>
               ))}
             </tbody>
@@ -98,11 +147,11 @@ export default function ComprobantePago({
         {/* Montos autoritativos de MS-5 */}
         <div className="comprobante-ticket__totals">
           <div className="comprobante-ticket__row">
-            <span>Subtotal (MS-5):</span>
+            <span>{dte ? 'Neto:' : 'Subtotal (MS-5):'}</span>
             <span>{money(receipt.subtotal)}</span>
           </div>
           <div className="comprobante-ticket__row">
-            <span>Impuestos (MS-5):</span>
+            <span>{dte ? 'IVA:' : 'Impuestos (MS-5):'}</span>
             <span>{money(receipt.impuestos)}</span>
           </div>
           <div className="comprobante-ticket__row comprobante-ticket__total-final">
@@ -155,10 +204,9 @@ export default function ComprobantePago({
           </div>
         </div>
 
-        {/* Pie de comprobante */}
-        <div className="comprobante-ticket__footer">
+        {!dte && <div className="comprobante-ticket__footer">
           <p style={{ margin: 0 }}>Montos coincidentes con MS-5 · Sin captura de datos sensibles</p>
-        </div>
+        </div>}
       </div>
 
       <div className="comprobante-ticket__actions">

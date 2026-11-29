@@ -1,100 +1,31 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using WarehouseInventoryService.Data;
+using WarehouseInventoryService.Services;
 
 namespace WarehouseInventoryService.Controllers;
 
-/// <summary>
-/// TI3-258: Controlador de seed de datos para MS-4 (WarehouseInventoryService).
-/// Solo disponible en entorno de desarrollo (IsDevelopment).
-/// Permite cargar datos iniciales de stock a través de un endpoint HTTP.
-/// </summary>
-[Microsoft.AspNetCore.Authorization.Authorize(Roles = "ADMIN")]
+[Authorize(Roles = "ADMIN")]
 [ApiController]
 [Route("seed")]
-public sealed class SeedController : ControllerBase
+public sealed class SeedController(SeedService seed, IWebHostEnvironment environment) : ControllerBase
 {
-    private readonly WarehouseDbContext _context;
-    private readonly ILogger<SeedController> _logger;
-
-    public SeedController(WarehouseDbContext context, ILogger<SeedController> logger)
-    {
-        _context = context;
-        _logger = logger;
-    }
-
-    /// <summary>
-    /// Carga el seed de datos en la base de datos.
-    /// Idempotente: si los datos del tenant demo ya existen, no se duplican.
-    /// Solo disponible en modo Development.
-    /// </summary>
-    /// <returns>Resumen del seed ejecutado con cantidad de registros.</returns>
     [HttpPost]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public IActionResult RunSeed()
+    public async Task<IActionResult> RunSeed([FromQuery(Name = "sucursal_id")] Guid sucursalId, CancellationToken ct)
     {
-        var environment = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
         if (!environment.IsDevelopment()) return NotFound();
-        if (!Guid.TryParse(User.FindFirst("tenant_id")?.Value, out var callerTenant)) return Unauthorized();
-        var tenantId = SeedData.DemoTenantId;
-        if (callerTenant != tenantId) return Forbid();
-
-        // Verificar si ya existen datos del seed
-        var existeAntes = _context.Stocks
-            .IgnoreQueryFilters()
-            .Any(s => s.TenantId == tenantId);
-
-        if (existeAntes)
+        if (!Guid.TryParse(User.FindFirst("tenant_id")?.Value, out var tenantId) || tenantId == Guid.Empty)
+            return Unauthorized();
+        try
         {
-            var registrosExistentes = _context.Stocks
-                .IgnoreQueryFilters()
-                .Count(s => s.TenantId == tenantId);
-
-            _logger.LogInformation(
-                "Seed ya ejecutado anteriormente. {Count} registros de stock del tenant demo ya existen.",
-                registrosExistentes);
-
-            return Conflict(new
-            {
-                mensaje = "El seed ya fue ejecutado previamente. Los datos no se duplican.",
-                tenant_id = tenantId,
-                registros_existentes = registrosExistentes
-            });
+            var result = await seed.EjecutarAsync(tenantId, sucursalId, Request.Headers.Authorization.ToString(), ct);
+            if (result.Error is { } error) return StatusCode(error.StatusCode, new { message = error.Message });
+            return Ok(new { mensaje = "Seed completado sin duplicar datos existentes.", tenant_id = tenantId,
+                sucursal_id = sucursalId, registros_creados = result.Creados });
         }
-
-        // Ejecutar el seed
-        SeedData.Initialize(_context);
-
-        var registrosCreados = _context.Stocks
-            .IgnoreQueryFilters()
-            .Count(s => s.TenantId == tenantId);
-
-        _logger.LogInformation(
-            "Seed ejecutado exitosamente. {Count} registros de stock creados para tenant {TenantId}.",
-            registrosCreados, tenantId);
-
-        // Obtener resumen de cantidades para el response
-        var resumenStock = _context.Stocks
-            .IgnoreQueryFilters()
-            .Where(s => s.TenantId == tenantId)
-            .Select(s => new
-            {
-                producto_id = s.ProductoId,
-                cantidad_actual = s.CantidadActual,
-                stock_minimo = s.StockMinimo,
-                sucursal_id = s.SucursalId
-            })
-            .ToList();
-
-        return Ok(new
+        catch (Exception error) when (error.GetBaseException() is Npgsql.PostgresException
+            { SqlState: "40001" or "23505" or "40P01" })
         {
-            mensaje = "Seed ejecutado exitosamente.",
-            tenant_id = tenantId,
-            sucursal_id = SeedData.DemoSucursalId,
-            registros_creados = registrosCreados,
-            stock_minimo_default = SeedData.StockMinimoDefault,
-            detalle = resumenStock
-        });
+            return Conflict(new { message = "No se pudo confirmar el seed. Reintenta la operación." });
+        }
     }
 }

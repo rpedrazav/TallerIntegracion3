@@ -18,9 +18,11 @@ export async function api(url: string, token?: string, init: RequestInit = {}) {
 export const tokenOf = async (email: string) =>
   (await api(`${MS1}/auth/login`, undefined, { method: 'POST', body: JSON.stringify({ email, password: 'demo1234', tenantCodigo }) })).body.token as string;
 
-/** Consulta escalar en la BD de MS-5 (postgres-pos de docker compose). */
-export const posDb = (sql: string) => execFileSync('docker', ['exec', 'postgres-pos', 'sh', '-c',
+const composeDb = (container: 'postgres-pos' | 'postgres-tax', sql: string) => execFileSync('docker', ['exec', container, 'sh', '-c',
   `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc '${sql.replace(/'/g, `'"'"'`)}'`]).toString().trim();
+
+export const posDb = (sql: string) => composeDb('postgres-pos', sql);
+export const taxDb = (sql: string) => composeDb('postgres-tax', sql);
 
 export const test = base.extend<{ app: Page; electron: ElectronApplication; apiErrors: string[] }>({
   apiErrors: async ({}, use) => use([]),

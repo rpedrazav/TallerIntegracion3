@@ -5,7 +5,7 @@ titulo: Contrato de boleta electrónica con SII simulado
 estado: definido
 fuentes: [tareas/tareas_semana12_youtrack.csv, src/TaxComplianceService/Models/DocumentoTributario.cs, Docker/simulator/server.js]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-28
+ultima_revision: 2026-11-29
 depende_de: [ms2-tax]
 publica: []
 consume: []
@@ -15,7 +15,19 @@ reglas: [RN-01, RN-03, RN-07, TC-06, TC-07, TC-08, TC-09]
 
 MS-2 es la única autoridad que crea el DTE tipo 39, calcula sus montos y obtiene el tenant del JWT. El simulador representa exclusivamente al servicio externo SII: no recibe JWT, no calcula impuestos y no acepta montos desde el frontend.
 
-No se usan certificados ni CAF reales. `xml` es una representación académica simplificada, sin firma legal, que posteriormente puede incluir los datos fiscales del emisor sin cambiar este contrato.
+No se usan certificados ni CAF reales. `xml` es una representación académica simplificada, sin firma legal. Desde S3-109 incluye `Emisor` con `RutEmisor`, `RazonSocial`, `Giro` y `DireccionFiscal` de la configuración fiscal activa del tenant autenticado.
+
+En `POST /api/dte`, MS-2 valida el dígito verificador del RUT emisor con módulo 11 antes de reservar folio, persistir o enviar al simulador. Un RUT ausente o inválido devuelve HTTP 400 mediante el manejo de errores existente. Una venta que ya tiene DTE conserva y devuelve el documento previo. El JSON enviado al simulador mantiene su estructura y solo cambia el contenido del XML de las boletas nuevas.
+
+En S3-110, `GET /api/dte/{id}` lee el documento persistido con JWT y filtro por tenant. Devuelve 200 incluido `PENDIENTE`, 401 sin autenticación válida y el mismo 404 para un documento inexistente o ajeno. POST (201) y GET (200) comparten los campos `id`, `ventaId`, `folio`, `estado`, `trackId`, `subtotal`, `iva`, `total`, `creadoEn`, `emisor`, `detalleDisponible` e `items`. `emisor` contiene `rut`, `razonSocial`, `giro` y `direccion` del XML original, cuando están disponibles.
+
+La reimpresión usa el ID de `DocumentoTributario` que MS-5 devuelve en `documento_id`. El CSV original menciona `GET /comprobantes/{id}`, que consulta la entidad anterior `Comprobante`. El acuerdo técnico de S3-110 mantiene separados ambos contratos. La aceptación formal de esa desviación queda pendiente del responsable del backlog. [Decisión y evidencia](../../qa/S3-110/reporte.md).
+
+La emisión nueva guarda las líneas calculadas en `DetalleItemsJson`: nombre, cantidad, unidad, precio unitario, subtotal, IVA y total. MS-5 envía `peso_kg` si corresponde y MS-2 guarda `kg` conservando la cantidad facturable. Los demás ítems nuevos usan `un`. Los documentos anteriores devuelven `detalleDisponible: false` e `items: null`. Una consulta o repetición idempotente conserva el snapshot. [Evidencia](../../qa/S3-110/reporte.md).
+
+## Libro de boletas (S3-111)
+
+`GET /api/dte?desde=YYYY-MM-DD&hasta=YYYY-MM-DD` exige rol asignado `ADMIN` y `active_role=ADMIN`. Lee las boletas del tenant autenticado por fecha de creación. Los dos días límite se incluyen según la zona IANA configurada en MS-1. Si MS-2 no puede confirmar esa zona, devuelve 503. El listado devuelve `zonaHoraria` e `items` con ID, folio, fecha UTC, total y estado SII. [Evidencia](../../qa/S3-111/reporte.md).
 
 ## Enviar boleta
 
@@ -85,7 +97,7 @@ Devuelve HTTP 200 con la misma respuesta almacenada por `POST`. Un `trackId` des
 | 404 en GET | `trackId` desconocido |
 | Timeout, conexión rechazada o respuesta inválida | MS-2 conserva el DTE como `PENDIENTE`; la venta no falla |
 
-El simulador nunca se publica como endpoint de usuario. En Docker Compose lo consume MS-2 por red interna; en el clúster se ejecuta como sidecar de MS-2 en `127.0.0.1`.
+En desarrollo, Kong publica `POST /api/dte` y `GET /api/dte/{id}` con JWT y reenvía la ruta completa a MS-2 en `host.docker.internal:5239`. MS-2 corre en el host. `run-apis.sh` y `run-apis.bat` resuelven el puerto publicado por `payment-simulator` y asignan `Sii__BaseUrl` a los procesos hijos, respetando un valor explícito. Las rutas `/sii/boletas` quedan en el simulador. El manifiesto Kubernetes configura el sidecar y `Sii__BaseUrl=http://127.0.0.1:5050`. La ejecución remota queda [NO VERIFICADO]. [Evidencia local de emisión](../../qa/S3-112/reporte.md).
 
 ## Fuera de alcance
 

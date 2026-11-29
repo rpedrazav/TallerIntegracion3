@@ -1,0 +1,12 @@
+{
+  "comando": "npm run test:e2e -- e2e/admin.spec.ts",
+  "exitCode": 0,
+  "stats": {
+    "startTime": "2026-11-28T23:51:35.208Z",
+    "duration": 17437.714,
+    "expected": 25,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

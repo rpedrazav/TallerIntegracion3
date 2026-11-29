@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const output = path.resolve(__dirname, '../.webpack/e2e');
 webpack({ mode: 'development', entry: path.join(__dirname, 'renderer.tsx'),
+  plugins: [new webpack.DefinePlugin({ 'process.env.API_MODE': JSON.stringify(process.env.API_MODE || 'remote') })],
   output: { path: output, filename: 'app.js' },
   resolve: { extensions: ['.tsx', '.ts', '.js'] },
   module: { rules: [

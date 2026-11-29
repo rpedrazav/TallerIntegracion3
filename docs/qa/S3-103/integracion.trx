@@ -1,0 +1,88 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="4a3da412-f6d7-41aa-b9cd-9f9bcfb53873" name="@sebacachyos 2026-11-28 21:00:57" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-28T21:00:57.2897561-03:00" queuing="2026-11-28T21:00:57.2897561-03:00" start="2026-11-28T21:00:53.9338263-03:00" finish="2026-11-28T21:00:58.5573254-03:00" />
+  <TestSettings name="default" id="02f7dd7d-3402-4242-915e-a172fee38bce">
+    <Deployment runDeploymentRoot="_sebacachyos_2026-11-28_21_00_57" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="9516b6a1-3429-4fba-8d2e-10e344562f9f" testId="9fa54ff3-3055-4f68-0b74-f80051643b29" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;empty-branch&quot;, expected: 400)" computerName="sebacachyos" duration="00:00:00.0231804" startTime="2026-11-28T21:00:57.3772229-03:00" endTime="2026-11-28T21:00:57.3772230-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9516b6a1-3429-4fba-8d2e-10e344562f9f" />
+    <UnitTestResult executionId="7180a4ea-2fac-4ed9-bc1e-0dd072577e91" testId="519b6487-bed2-30a6-b45b-649a23da31b2" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;malformed&quot;, expected: 503)" computerName="sebacachyos" duration="00:00:00.0393679" startTime="2026-11-28T21:00:57.5952801-03:00" endTime="2026-11-28T21:00:57.5952802-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7180a4ea-2fac-4ed9-bc1e-0dd072577e91" />
+    <UnitTestResult executionId="f6de2de1-f45d-456e-aa74-9d7ca2d37209" testId="895ba408-a736-574d-ac18-8dd7748424bd" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.ProtegeRolSesionYEntorno(role: &quot;&quot;, environment: &quot;Development&quot;, expected: 401)" computerName="sebacachyos" duration="00:00:00.0247928" startTime="2026-11-28T21:00:56.3031489-03:00" endTime="2026-11-28T21:00:56.3031490-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f6de2de1-f45d-456e-aa74-9d7ca2d37209" />
+    <UnitTestResult executionId="0a152c70-adc9-41bb-990f-9f1592db72bc" testId="6a5f2cc0-e944-df7b-5c37-6e62a1cfc205" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.SeedsConcurrentes_NoDuplicanLotes" computerName="sebacachyos" duration="00:00:00.0653711" startTime="2026-11-28T21:00:58.4921958-03:00" endTime="2026-11-28T21:00:58.4921959-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0a152c70-adc9-41bb-990f-9f1592db72bc" />
+    <UnitTestResult executionId="9e92ca98-7f4d-4150-8757-b79d1f0dd07f" testId="d3f224df-a570-0478-3eed-40aa7824b53a" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.ProtegeRolSesionYEntorno(role: &quot;ADMIN&quot;, environment: &quot;Production&quot;, expected: 404)" computerName="sebacachyos" duration="00:00:00.4756648" startTime="2026-11-28T21:00:56.0539538-03:00" endTime="2026-11-28T21:00:56.0539742-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9e92ca98-7f4d-4150-8757-b79d1f0dd07f" />
+    <UnitTestResult executionId="bd0dae99-fd7a-44a5-952b-c4e623ede53e" testId="34912daf-fe14-ab2f-6c55-289151bc82b6" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;foreign-product&quot;, expected: 503)" computerName="sebacachyos" duration="00:00:00.0704250" startTime="2026-11-28T21:00:56.8096165-03:00" endTime="2026-11-28T21:00:56.8096166-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bd0dae99-fd7a-44a5-952b-c4e623ede53e" />
+    <UnitTestResult executionId="c6efad00-b7c7-4f93-ab5e-73185eb27ed8" testId="b3ec67cd-80ba-8844-319a-9368522f8f14" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;foreign-branch&quot;, expected: 404)" computerName="sebacachyos" duration="00:00:00.0572547" startTime="2026-11-28T21:00:57.2141821-03:00" endTime="2026-11-28T21:00:57.2141821-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c6efad00-b7c7-4f93-ab5e-73185eb27ed8" />
+    <UnitTestResult executionId="5b932f35-35fb-445b-aef6-d1594c604a9f" testId="711e8554-7334-8156-3acf-f8bbc32fc67c" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.ProtegeRolSesionYEntorno(role: &quot;CAJERO&quot;, environment: &quot;Development&quot;, expected: 403)" computerName="sebacachyos" duration="00:00:00.0544430" startTime="2026-11-28T21:00:56.5578119-03:00" endTime="2026-11-28T21:00:56.5578120-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5b932f35-35fb-445b-aef6-d1594c604a9f" />
+    <UnitTestResult executionId="8cccbc34-8dea-4106-ad99-b3563f46a80e" testId="ea0bfd35-d58b-04d8-1bdf-8e450fa9b4bc" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.AdminDonPepe_SoloSiembraSuCatalogo_RepetirNoDuplicaNiReponeVentas" computerName="sebacachyos" duration="00:00:00.4652084" startTime="2026-11-28T21:00:58.2213146-03:00" endTime="2026-11-28T21:00:58.2213147-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8cccbc34-8dea-4106-ad99-b3563f46a80e" />
+    <UnitTestResult executionId="b20081d2-5922-4982-8bd9-b0025e902c51" testId="0be3adb4-3309-660c-3538-fbfecd3b4f57" testName="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;second-page-fails&quot;, expected: 503)" computerName="sebacachyos" duration="00:00:00.0384349" startTime="2026-11-28T21:00:56.9969471-03:00" endTime="2026-11-28T21:00:56.9969472-03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b20081d2-5922-4982-8bd9-b0025e902c51" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.SeedsConcurrentes_NoDuplicanLotes" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="6a5f2cc0-e944-df7b-5c37-6e62a1cfc205">
+      <Execution id="0a152c70-adc9-41bb-990f-9f1592db72bc" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="SeedsConcurrentes_NoDuplicanLotes" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;second-page-fails&quot;, expected: 503)" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="0be3adb4-3309-660c-3538-fbfecd3b4f57">
+      <Execution id="b20081d2-5922-4982-8bd9-b0025e902c51" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="FalloDeValidacionNoEscribeNada" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.ProtegeRolSesionYEntorno(role: &quot;&quot;, environment: &quot;Development&quot;, expected: 401)" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="895ba408-a736-574d-ac18-8dd7748424bd">
+      <Execution id="f6de2de1-f45d-456e-aa74-9d7ca2d37209" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="ProtegeRolSesionYEntorno" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;empty-branch&quot;, expected: 400)" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="9fa54ff3-3055-4f68-0b74-f80051643b29">
+      <Execution id="9516b6a1-3429-4fba-8d2e-10e344562f9f" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="FalloDeValidacionNoEscribeNada" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;foreign-product&quot;, expected: 503)" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="34912daf-fe14-ab2f-6c55-289151bc82b6">
+      <Execution id="bd0dae99-fd7a-44a5-952b-c4e623ede53e" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="FalloDeValidacionNoEscribeNada" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.ProtegeRolSesionYEntorno(role: &quot;ADMIN&quot;, environment: &quot;Production&quot;, expected: 404)" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="d3f224df-a570-0478-3eed-40aa7824b53a">
+      <Execution id="9e92ca98-7f4d-4150-8757-b79d1f0dd07f" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="ProtegeRolSesionYEntorno" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.AdminDonPepe_SoloSiembraSuCatalogo_RepetirNoDuplicaNiReponeVentas" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="ea0bfd35-d58b-04d8-1bdf-8e450fa9b4bc">
+      <Execution id="8cccbc34-8dea-4106-ad99-b3563f46a80e" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="AdminDonPepe_SoloSiembraSuCatalogo_RepetirNoDuplicaNiReponeVentas" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;foreign-branch&quot;, expected: 404)" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="b3ec67cd-80ba-8844-319a-9368522f8f14">
+      <Execution id="c6efad00-b7c7-4f93-ab5e-73185eb27ed8" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="FalloDeValidacionNoEscribeNada" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.FalloDeValidacionNoEscribeNada(scenario: &quot;malformed&quot;, expected: 503)" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="519b6487-bed2-30a6-b45b-649a23da31b2">
+      <Execution id="7180a4ea-2fac-4ed9-bc1e-0dd072577e91" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="FalloDeValidacionNoEscribeNada" />
+    </UnitTest>
+    <UnitTest name="GlobalMart.IntegrationTests.InventorySeedTenantTests.ProtegeRolSesionYEntorno(role: &quot;CAJERO&quot;, environment: &quot;Development&quot;, expected: 403)" storage="/home/sebacachyos/documentos/informatica/semestre6/tallerintegracion3/newrepo/tallerintegracion3/tests/globalmart.integrationtests/bin/debug/net8.0/globalmart.integrationtests.dll" id="711e8554-7334-8156-3acf-f8bbc32fc67c">
+      <Execution id="5b932f35-35fb-445b-aef6-d1594c604a9f" />
+      <TestMethod codeBase="/home/sebacachyos/Documentos/Informatica/Semestre6/TallerIntegracion3/NewRepo/TallerIntegracion3/tests/GlobalMart.IntegrationTests/bin/Debug/net8.0/GlobalMart.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="GlobalMart.IntegrationTests.InventorySeedTenantTests" name="ProtegeRolSesionYEntorno" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="9fa54ff3-3055-4f68-0b74-f80051643b29" executionId="9516b6a1-3429-4fba-8d2e-10e344562f9f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="519b6487-bed2-30a6-b45b-649a23da31b2" executionId="7180a4ea-2fac-4ed9-bc1e-0dd072577e91" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="895ba408-a736-574d-ac18-8dd7748424bd" executionId="f6de2de1-f45d-456e-aa74-9d7ca2d37209" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6a5f2cc0-e944-df7b-5c37-6e62a1cfc205" executionId="0a152c70-adc9-41bb-990f-9f1592db72bc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d3f224df-a570-0478-3eed-40aa7824b53a" executionId="9e92ca98-7f4d-4150-8757-b79d1f0dd07f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="34912daf-fe14-ab2f-6c55-289151bc82b6" executionId="bd0dae99-fd7a-44a5-952b-c4e623ede53e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b3ec67cd-80ba-8844-319a-9368522f8f14" executionId="c6efad00-b7c7-4f93-ab5e-73185eb27ed8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="711e8554-7334-8156-3acf-f8bbc32fc67c" executionId="5b932f35-35fb-445b-aef6-d1594c604a9f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ea0bfd35-d58b-04d8-1bdf-8e450fa9b4bc" executionId="8cccbc34-8dea-4106-ad99-b3563f46a80e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0be3adb4-3309-660c-3538-fbfecd3b4f57" executionId="b20081d2-5922-4982-8bd9-b0025e902c51" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="10" executed="10" passed="10" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.33)
+[xUnit.net 00:00:00.10]   Discovering: GlobalMart.IntegrationTests
+[xUnit.net 00:00:00.26]   Discovered:  GlobalMart.IntegrationTests
+[xUnit.net 00:00:00.26]   Starting:    GlobalMart.IntegrationTests
+[xUnit.net 00:00:04.19]   Finished:    GlobalMart.IntegrationTests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

@@ -5,7 +5,7 @@ titulo: Cómo Ejecutar GlobalMart OS
 estado: implementado
 fuentes: [Docker/docker-compose.yml, Docker/config/kong.yaml, DOCKER.md, run-apis.bat, .github/workflows/ci.yml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-27
+ultima_revision: 2026-11-29
 depende_de: [stack, docker-compose]
 publica: []
 consume: []
@@ -14,6 +14,30 @@ reglas: []
 # Cómo Ejecutar GlobalMart OS
 
 Guía rápida para levantar el entorno de desarrollo local.
+
+## S3-101 — Entrega de ventas a inventario sin broker
+
+Variables para MS-5:
+
+```text
+Kafka__Enabled=false
+InventoryDelivery__BaseUrl=http://localhost:5205
+InventoryDelivery__ServiceKey=<secreto compartido del entorno>
+OutboxPublisher__Enabled=true
+```
+
+Variables para MS-4:
+
+```text
+Kafka__Enabled=false
+InventoryDelivery__ServiceKey=<el mismo secreto de MS-5>
+```
+
+En clúster, reemplazar localhost por el DNS/puerto internos reales del Service MS-4. Inyectar la clave desde un Secret; no almacenarla en el renderer ni versionar una clave productiva. Vacía por defecto: endpoint cerrado (401). El scrum master aplica configuración y despliegue; esta tarea no reinicia pods.
+
+MS-5 llama directamente a POST /internal/sale-completed, sin Kong. No publicar esa ruta en el gateway y revisar reglas amplias de Ingress al desplegar. El endpoint exige clave aun si alguien alcanza el puerto; aislamiento de red del clúster [NO VERIFICADO].
+
+204 confirma procesado/duplicado, 400 evento inválido, 401 clave inválida y 503 stock insuficiente. Otros errores tampoco confirman entrega. Revisar PENDIENTE/FALLIDO y LastError del outbox: conserva su límite predeterminado de 10 intentos y no promete reintentos infinitos. sale.reversed no está soportado por HTTP y queda pendiente/fallido sin fingir restitución. Kafka__Enabled=true conserva Kafka. [Evidencia](../../qa/S3-101/reporte.md).
 
 ## Prerrequisitos
 
@@ -69,6 +93,8 @@ chmod +x run-apis.sh
 run-apis.bat
 ```
 
+Los scripts descubren el puerto publicado de `payment-simulator` en el Compose oficial y se lo pasan a MS-2 como `Sii__BaseUrl`. Si se usa un proyecto personalizado, definir `COMPOSE_PROJECT_NAME` en la sesión que levanta Compose y ejecuta el script. Para cambiar el puerto, definir `SIMULATOR_PORT` antes de levantar Compose. Un `Sii__BaseUrl` explícito tiene precedencia y el script comprueba su `/health`. Si el contenedor está detenido o el destino no responde, el arranque se detiene con un error. Sin contenedor ni destino explícito, el script puede usar el simulador independiente en `5050`.
+
 O individualmente con `dotnet run`:
 ```bash
 dotnet run --project src/TenantIdentityService      # :5124
@@ -103,7 +129,16 @@ API_MODE=local npm start     # Tráfico vía Kong (:8000) hacia los servicios de
 | `donpepe` | Minimarket Don Pepe | `cajero@donpepe.cl` (CAJERO), `admin@donpepe.cl` (ADMIN) | `aaaaaaaa-0000-0000-0000-000000000002` | `cccccccc-0000-0000-0000-000000000002` | 8 productos `30000000-…-0001..0008`, códigos `7802000000xx` |
 | `globalmart` | GlobalMart OS (plataforma) | `superadmin@globalmart.cl` (SUPER_ADMIN, alta de minimarkets) | `aaaaaaaa-0000-0000-0000-000000000099` | — | — |
 
-Los IDs de producto y sucursal de Don Pepe son los que usa el seed de stock de MS-4 (S3-103).
+**Inventario MS-4 (S3-103).** En Development, el arranque siembra ambos perfiles de la tabla: stock reproducible de 10–100, mínimo 5 y lotes a 30/90 días. Repetir conserva stock y lotes existentes; no repone ventas consumidas. Se corrige la sucursal Demo a `cccccccc-…-0001`; los registros históricos bajo `bbbbbbbb-…-0001` se conservan, no se migran automáticamente.
+
+Para completar el catálogo actual de un tenant, usar su JWT de ADMIN y una sucursal activa propia:
+```bash
+curl -X POST 'http://localhost:5205/seed?sucursal_id=cccccccc-0000-0000-0000-000000000002' \
+  -H "Authorization: Bearer $TOKEN_ADMIN_DONPEPE"
+```
+MS-4 debe estar en Development y tener `Services:IdentityUrl` / `Services:CatalogUrl` hacia MS-1/MS-3 (por defecto localhost:5124/5203). El endpoint consulta ambos con ese token y no acepta tenant desde el body. Repetir responde 200 sin duplicar; 409 indica conflicto concurrente y permite reintentar. No se agregó alias `/api/seed` ni ruta en Kong.
+
+En Production el seed automático no corre y este endpoint devuelve 404: desplegar la imagen por sí solo no carga datos de demostración. El clúster y su preparación de datos quedan a cargo del scrum master; no se modificaron en S3-103.
 
 > Para el guion completo de demostración del Sprint 2 (sin dispositivos físicos) y límites de hardware, consultar [`docs/pautas/manual-ejecucion-demo-sprint2.md`](../../pautas/manual-ejecucion-demo-sprint2.md).
 

@@ -5,7 +5,7 @@ titulo: Matriz Integral de Rutas, Puertos y Endpoints
 estado: implementado
 fuentes: [Docker/config/kong.yaml, src/*/Controllers/*.cs, src/*/Properties/launchSettings.json, globalmart-frontend/src/, new-ingresses.yaml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-24
+ultima_revision: 2026-11-29
 depende_de: [ms1-identity, ms2-tax, ms3-catalog, ms4-inventory, ms5-pos, kong]
 publica: []
 consume: []
@@ -95,6 +95,9 @@ Los Ingress remotos de MS-1, MS-3 y MS-5 usan el secreto TLS `globalmart-dev-tls
 | Endpoint Lógico | Método | Ruta Controlador (`[Route]`) | Acceso | Requisitos | Consumidor |
 |---|---|---|---|---|---|
 | Calcular Impuesto / IVA | `POST` | `tax/calculate`, `api/tax/calculate` | Interno / Gateway | ✅ JWT (RN-01) | `MS-5 TaxClient.cs` |
+| Emitir boleta DTE | `POST` | `dte`, `api/dte` | Interno / Gateway (`/api/dte`) | ✅ JWT (RN-01) | `MS-5 DteClient.cs` |
+| Consultar boleta DTE | `GET` | `dte/{id}`, `api/dte/{id}` | Interno / Gateway (`/api/dte/{id}`, UUID) | ✅ JWT (RN-01) | `dteApi.getById`, POS y ventas del turno |
+| Listar boletas por fecha | `GET` | `dte?desde=&hasta=`, `api/dte?desde=&hasta=` | Gateway (`/api/dte`) | ✅ JWT, ADMIN asignado y activo | `dteApi.listarBoletas`, Admin |
 | Emitir Comprobante Fiscal | `POST` | `comprobantes`, `api/comprobantes` | Interno / Gateway | ✅ JWT (RN-01) | `MS-5` / Evento `sale.completed` |
 | Consultar Comprobante | `GET` | `comprobantes/{id}`, `api/comprobantes/{id}` | Interno / Gateway | ✅ JWT (RN-01) | `MS-5` / Auditoría |
 

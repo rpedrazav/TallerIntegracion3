@@ -8,6 +8,7 @@ import RecepcionMercaderiaForm from '../components/admin/RecepcionMercaderiaForm
 
 interface Sucursal { id: string; nombre: string; activa: boolean }
 interface Stock { productoId: string; sucursalId: string; cantidadActual: number; stockMinimo: number }
+interface Lote { id: string; productoId: string; sucursalId: string; cantidad: number; fechaVencimiento: string }
 
 export default function AdminInventario() {
   const { token } = useAuth();
@@ -27,6 +28,11 @@ export default function AdminInventario() {
   const [errorStock, setErrorStock] = useState(false);
   const [consultandoStock, setConsultandoStock] = useState(false);
   const consultaStock = useRef(0);
+  const [lotes, setLotes] = useState<Lote[]>([]);
+  const [dias, setDias] = useState('30');
+  const [errorLotes, setErrorLotes] = useState('');
+  const [consultandoLotes, setConsultandoLotes] = useState(false);
+  const consultaLotes = useRef(0);
   const headers = { Authorization: `Bearer ${token}` };
 
   useEffect(() => {
@@ -71,6 +77,46 @@ export default function AdminInventario() {
   };
   useEffect(() => { void cargarStock(); }, [sucursalId, token]);
 
+  const cargarLotes = async () => {
+    const consulta = ++consultaLotes.current;
+    setLotes([]);
+    setErrorLotes('');
+    setConsultandoLotes(false);
+    if (!token || !sucursalId) return;
+    const porVencer = Number(dias);
+    if (!dias.trim() || !Number.isInteger(porVencer) || porVencer < 0 || porVencer > 365) {
+      setErrorLotes('Indica un número entero de días entre 0 y 365.');
+      return;
+    }
+    setConsultandoLotes(true);
+    try {
+      const response = await axios.get<Lote[]>(buildServiceUrl('inventory', '/lotes'), {
+        headers, params: { porVencer, sucursal_id: sucursalId },
+      });
+      if (consulta === consultaLotes.current) setLotes(response.data);
+    } catch (error) {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const mensajes: Record<number, string> = {
+        400: 'Revisa la sucursal y el plazo: debe ser un entero entre 0 y 365 días.',
+        401: 'Vuelve a iniciar sesión para consultar los lotes.',
+        403: 'No tienes permisos para consultar los lotes.',
+        404: 'La sucursal no está disponible para consultar sus lotes.',
+        503: 'No se pudo validar la sucursal. Reintenta la consulta de lotes.',
+      };
+      if (consulta === consultaLotes.current) setErrorLotes(mensajes[status ?? 0] ?? 'No se pudo conectar para consultar los lotes. Reintenta.');
+    } finally {
+      if (consulta === consultaLotes.current) setConsultandoLotes(false);
+    }
+  };
+  useEffect(() => {
+    void cargarLotes();
+    return () => { consultaLotes.current++; };
+  }, [sucursalId, token, dias]);
+
+  const refrescarInventario = async () => {
+    await Promise.all([cargarStock(), cargarLotes()]);
+  };
+
   const guardar = async (event: React.FormEvent) => {
     event.preventDefault();
     const cantidadActual = Number(cantidad);
@@ -113,7 +159,23 @@ export default function AdminInventario() {
       token={token}
       ajustePendiente={saving}
       onPendiente={setRecibiendo}
-      onRegistrada={cargarStock}
+      onRegistrada={refrescarInventario}
     />}
+    <section aria-labelledby="lotes-titulo">
+      <h3 id="lotes-titulo">Lotes por vencer</h3>
+      <label>Vencen en los próximos días <input type="number" min="0" max="365" step="1" value={dias} disabled={recibiendo} onChange={e => setDias(e.target.value)} /></label>
+      <p>Desde hoy, incluyendo el último día del plazo.</p>
+      {consultandoLotes ? <p role="status">Consultando lotes…</p> : errorLotes ? <p role="alert">{errorLotes}{' '}
+        <button type="button" disabled={recibiendo} onClick={cargarLotes}>Reintentar consulta de lotes</button>
+      </p> : sucursalId && <>
+        <table aria-label="Lotes por vencer"><thead><tr><th>Producto</th><th>Cantidad</th><th>Vencimiento</th></tr></thead>
+          <tbody>{lotes.filter(l => l.sucursalId === sucursalId).map(l => <tr key={l.id}>
+            <td>{productos.find(p => p.id === l.productoId)?.nombre ?? l.productoId}</td>
+            <td>{l.cantidad}</td><td><time dateTime={l.fechaVencimiento}>{l.fechaVencimiento}</time></td>
+          </tr>)}</tbody>
+        </table>
+        {lotes.length === 0 && <p>No hay lotes por vencer en este plazo.</p>}
+      </>}
+    </section>
   </section>;
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace TaxComplianceService.Services;
 
 /// <summary>
@@ -50,6 +52,10 @@ public class TaxItem
     /// Cantidad de unidades o peso (ej. kg) del producto.
     /// </summary>
     public decimal Cantidad { get; set; }
+
+    [JsonPropertyName("peso_kg")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? PesoKg { get; set; }
 
     /// <summary>
     /// Indica si el producto está exento de IVA (IVA = 0).

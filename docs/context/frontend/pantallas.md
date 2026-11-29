@@ -5,13 +5,15 @@ titulo: Pantallas del Frontend — GlobalMart OS
 estado: parcial
 fuentes: [globalmart-frontend/src/pages/, globalmart-frontend/src/components/, globalmart-frontend/src/api/client.ts, globalmart-frontend/src/hardware/scale-cart.ts, globalmart-frontend/src/payments/SimulatedTerminalAdapter.ts, globalmart-frontend/src/payments/terminal-ipc.ts, globalmart-frontend/src/payments/synchronizeCardPayment.ts, globalmart-frontend/src/preload.ts, globalmart-frontend/tests/scale-main-preload.integration.test.cjs, globalmart-frontend/tests/user-edit.test.cjs, globalmart-frontend/tests/user-deactivation.test.cjs, globalmart-frontend/e2e/admin-flows.spec.ts, globalmart-frontend/e2e/productos-admin.spec.ts, globalmart-frontend/e2e/weight-cart.spec.ts, globalmart-frontend/tests/terminal-port.test.cjs, globalmart-frontend/tests/terminal-ipc.test.cjs, globalmart-frontend/tests/synchronized-card-payment.test.cjs]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-27
+ultima_revision: 2026-11-29
 depende_de: [estructura, ms1-identity, ms5-pos, guia-estilo]
 publica: []
 consume: []
 reglas: []
 ---
 # Pantallas del Frontend — GlobalMart OS
+
+**S3-102 — Lotes por vencer [IMPLEMENTADO]:** Admin Inventario consulta `GET /api/lotes?porVencer=…&sucursal_id=…` con JWT y plazo de 0 a 365 días (30 por defecto). Muestra producto del catálogo, cantidad y fecha sin conversión de zona horaria. Una recepción confirmada refresca stock y lotes en paralelo; los errores de lectura no simulan una tabla vacía ni repiten la recepción. Descarta respuestas atrasadas al cambiar filtros. Errores 400/401/403/404/503 y red tienen mensajes y reintento de lectura. [Evidencia](../../qa/S3-102/reporte.md).
 
 ## Panel administrativo (2026-10-27)
 
@@ -84,6 +86,10 @@ S2-080: tres pruebas E2E controladas recorren lectura estable y confirmación, m
 Al seleccionar un producto con `esPesoVariable`, el POS llama exclusivamente a `readStableWeightForCart(window.api.scale)`. Mientras espera bloquea otra lectura y muestra estado; solo ofrece confirmar cuando recibe un peso estable, positivo, en kg, de al menos 10 g y con precisión de 1 g. Un dato corrupto, error o desconexión deja el carrito sin cambios y presenta un mensaje. El intento siguiente consulta el estado y reconecta antes de leer cuando corresponde.
 
 La cantidad de una línea pesable se muestra con tres decimales en kg y no puede editarse manualmente. Crear, agregar y modificar envían `cantidad = peso_kg` y `peso_kg`; los totales posteriores continúan proviniendo de MS-5. La prueba integrada de simulador/main/preload confirma la secuencia válida, corrupta, desconectada y recuperada; hardware real [NO VERIFICADO].
+
+### Boleta electrónica en POS — S3-110 [IMPLEMENTADO]
+
+Después de cobrar, `ComprobantePago` consulta el DTE por `documento_id` y muestra folio, emisor histórico, detalle, neto, IVA, total, estado y sello «SII SIMULADO». «Reimprimir boleta» en ventas del turno vuelve a consultar el documento persistido y reutiliza la impresión existente. Una consulta fallida se puede reintentar. Un DTE `PENDIENTE` o un DTE ausente conserva el estado comercial del cobro. Sin ID se mantiene disponible el comprobante de pago anterior. El modo local usa Kong. En remoto, el empaquetado requiere `DTE_API_BASE_URL` con la URL HTTPS de MS-2 o su gateway, terminada en `/api`. Despliegue remoto [NO VERIFICADO]. [Evidencia](../../qa/S3-110/reporte.md).
 
 ### Modal de cobro — contrato visual S2-046 [IMPLEMENTADO]
 
@@ -166,6 +172,10 @@ La búsqueda del POS consulta `GET /products/search` por nombre o código parcia
 ## AdminMinimarkets.tsx — S3-098 [IMPLEMENTADO]
 
 `/admin/minimarkets`, solo para `SUPER_ADMIN`: tabla de minimarkets (nombre, código, estado, fecha) y formulario de alta (nombre, código de acceso, correo y contraseña inicial del ADMIN). Flujo: botón «Crear minimarket» → `crear` → `tenantsApi.create` (`api/client.ts`, cliente MS-1 protegido) → Kong `/api/tenants` → `TenantConfigController.Crear` → `TenantRepository.CreateWithAdminAsync` → `TenantDbContext`. Muestra el 400/403/409 de MS-1. Tras el login, `rutaInicial` (`utils/adminAccess.ts`) lleva a SUPER_ADMIN a esta pantalla y `AdminLayout` le muestra solo el enlace «Minimarkets» (sin «Ir al punto de venta»); un ADMIN no ve la opción. Pruebas: `e2e/minimarkets.spec.ts` (3 casos) y `tests/admin-access.test.cjs`. Verificado además por HTTP a través de Kong local: alta 201, login inmediato del nuevo ADMIN, 403 para ADMIN y 401 sin JWT.
+
+## AdminBoletas.tsx — S3-111 [IMPLEMENTADO]
+
+`/admin/boletas` permite a un ADMIN activo consultar por dos fechas inclusivas y muestra folio, fecha en la zona del tenant, total CLP y estado SII. Conserva las fechas al reintentar. En local usa Kong y en remoto comparte `DTE_API_BASE_URL` con el detalle del POS. [Evidencia](../../qa/S3-111/reporte.md).
 
 ## Admin.tsx [PARCIAL]
 
@@ -250,7 +260,7 @@ Según diagramas `diagramas/rodrigo/`:
 
 Pantallas no implementadas (Sprints posteriores):
 - Dashboard de ventas (MS-7)
-- Pantalla de lotes por vencer y gestión avanzada de inventario (MS-4)
+- Gestión avanzada de inventario (MS-4)
 - Programa de lealtad (MS-8)
 
 ## Conexiones
@@ -275,3 +285,4 @@ Pantallas no implementadas (Sprints posteriores):
 ## Integración de ramas — 2026-11-01
 
 El borrador POS se persiste con clave `pos_cart:<tenant_id>:<sub>` solo con claims de tenant y usuario. Al cambiar sesión se carga la clave propia; no se reutiliza la clave global antigua. La recuperación de ventas sigue pasando por MS-5.
+

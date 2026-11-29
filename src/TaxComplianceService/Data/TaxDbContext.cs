@@ -36,6 +36,10 @@ public class TaxDbContext : DbContext
             e.Property(c => c.Prefijo).HasMaxLength(10).HasDefaultValue(string.Empty);
             e.Property(c => c.PorcentajeImpuesto).HasPrecision(5, 2);
             e.Property(c => c.PaisEntidadFiscal).IsRequired().HasMaxLength(2);
+            e.Property(c => c.RutEmisor).HasMaxLength(16);
+            e.Property(c => c.RazonSocial).HasMaxLength(200);
+            e.Property(c => c.Giro).HasMaxLength(200);
+            e.Property(c => c.DireccionFiscal).HasMaxLength(250);
 
             // FILTRO GLOBAL MULTI-TENANT
             e.HasQueryFilter(c => c.TenantId == CurrentTenantId);
@@ -50,6 +54,7 @@ public class TaxDbContext : DbContext
             e.Property(d => d.TipoDocumento).IsRequired().HasMaxLength(20);
             e.Property(d => d.Estado).IsRequired().HasMaxLength(20).HasDefaultValue("PENDIENTE");
             e.Property(d => d.ContenidoXml).IsRequired();
+            e.Property(d => d.DetalleItemsJson).HasColumnType("jsonb");
             e.Property(d => d.CodigoAutorizacion).HasMaxLength(100);
             e.Property(d => d.MontoTotal).HasPrecision(12, 2);
             e.Property(d => d.MontoImpuesto).HasPrecision(12, 2);

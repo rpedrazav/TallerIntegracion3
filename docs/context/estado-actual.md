@@ -5,7 +5,7 @@ titulo: Estado Real de Implementación — GlobalMart OS
 estado: vigente
 fuentes: [docs/context/_reports/inventario.md, src/, tests/GlobalMart.IntegrationTests/SucursalIntegrationTests.cs, tests/GlobalMart.IntegrationTests/SucursalOperativaIntegrationTests.cs, tests/GlobalMart.IntegrationTests/ReactivarUsuarioIntegrationTests.cs, globalmart-frontend/src/api/client.ts, globalmart-frontend/src/store/useTenantStore.ts, globalmart-frontend/src/pages/Admin.tsx, globalmart-frontend/src/pages/AdminRoles.tsx, globalmart-frontend/src/components/admin/UsuariosList.tsx, globalmart-frontend/src/components/admin/EditarUsuarioModal.tsx, globalmart-frontend/src/hardware/simulated-scale-adapter.ts, globalmart-frontend/src/hardware/serial-scale-adapter.ts, globalmart-frontend/src/hardware/scale-adapter-factory.ts, globalmart-frontend/src/hardware/scale-ipc.ts, globalmart-frontend/src/payments/terminal-ipc.ts, globalmart-frontend/src/payments/synchronizeCardPayment.ts, globalmart-frontend/src/preload.ts, globalmart-frontend/e2e/admin-flows.spec.ts, globalmart-frontend/e2e/admin.spec.ts, globalmart-frontend/e2e/weight-cart.spec.ts, globalmart-frontend/tests/admin-access.test.cjs, globalmart-frontend/tests/user-edit.test.cjs, globalmart-frontend/tests/user-deactivation.test.cjs, globalmart-frontend/tests/simulated-scale-adapter.test.cjs, globalmart-frontend/tests/serial-scale-adapter.test.cjs, globalmart-frontend/tests/scale-ipc.test.cjs, globalmart-frontend/tests/terminal-ipc.test.cjs, globalmart-frontend/tests/synchronized-card-payment.test.cjs, git log, docs/context/_reports/preguntas-abiertas.md, tests/GlobalMart.IntegrationTests/CobroSeguroIntegrationTests.cs, docs/qa/S2-035/reporte.md, docs/qa/TI3-773/reporte.md, docs/qa/TI3-799/reporte.md, docs/qa/TI3-800/reporte.md, new-ingresses.yaml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-28
+ultima_revision: 2026-11-29
 depende_de: []
 publica: []
 consume: []
@@ -13,17 +13,36 @@ reglas: []
 ---
 # Estado Real de Implementación — GlobalMart OS
 
-## Boleta electrónica con SII simulado (2026-11-28)
+## S3-111 — Libro de boletas en Admin (2026-11-29)
 
-[IMPLEMENTADO Y PROBADO LOCALMENTE] MS-2 expone `POST /api/dte`, calcula montos en servidor, asigna folio por tenant, persiste el XML simplificado y guarda estado y trackId del SII simulado. Una caída conserva el documento PENDIENTE sin 500. MS-5 solicita la boleta al completar efectivo o tarjeta, guarda `documento_id` y no bloquea una venta si MS-2 falla. Integración PostgreSQL aislada: 6/6 pruebas aprobadas para ACEPTADO, RECHAZADO, PENDIENTE, folios, aislamiento, ambos medios de pago y caída de MS-2. SII real, certificados y CAF quedan fuera de alcance. [Evidencia](../qa/S3-108/reporte.md).
+[IMPLEMENTADO] `/admin/boletas` lista las boletas del tenant del ADMIN activo con folio, fecha local, total CLP y estado SII. Los filtros incluyen ambos días según la zona IANA del tenant. Kong local publica el GET del listado separado de emisión y detalle. Publicación remota [NO VERIFICADO]. [Evidencia](../qa/S3-111/reporte.md).
 
-## Integración del descuento FEFO (2026-11-20)
+## S3-110 — Boleta electrónica en POS y reimpresión (2026-11-29)
 
-[IMPLEMENTADO Y PROBADO LOCALMENTE] El consumidor de `sale.completed` aprobó 3/3 integraciones con Kafka 7.6.1 y PostgreSQL 16 reales: consume primero el lote de vencimiento más próximo, no persiste descuentos parciales cuando el segundo ítem no tiene lotes suficientes y procesa un `EventId` duplicado una sola vez. MS-4 corrió en proceso mediante `WebApplicationFactory`; el topic y grupo fueron únicos. Clúster remoto [NO VERIFICADO]. [Evidencia](../qa/fefo-consumer/reporte.md).
+[IMPLEMENTADO Y PROBADO LOCALMENTE] El POS muestra y reimprime el DTE persistido mediante `GET /api/dte/{id}` con JWT. En Electron real, una venta por CLP 777 quedó `COMPLETADA` con DTE `PENDIENTE` visible y permitió completar otra venta en el mismo turno. Se comprobó un solo cobro, pago y DTE para la primera. La ruta de reimpresión distinta del CSV tiene acuerdo técnico y queda pendiente de aceptación formal en backlog. Despliegue remoto [NO VERIFICADO]. [Evidencia](../qa/S3-110/reporte.md).
 
-## Pruebas de recepciones con PostgreSQL (2026-11-18)
+El snapshot de nuevas emisiones conserva líneas, unidades y montos. Los DTE históricos sin snapshot muestran su limitación y un fallo de consulta conserva el cobro confirmado. El listado por fecha y el historial de turnos cerrados quedan fuera de S3-110.
 
-[IMPLEMENTADO Y PROBADO LOCALMENTE] `POST /recepciones` aprobó 3/3 integraciones HTTP sobre PostgreSQL 16 y migraciones reales: recepción válida con lote, stock y movimiento; cantidad cero sin mutación; y segundo tenant sin visibilidad ni capacidad de modificar la recepción del dueño. MS-1/MS-3 fueron stubs tenant-aware que validaron el reenvío del JWT. Exit code 0; clúster remoto [NO VERIFICADO]. [Evidencia](../qa/recepciones-postgresql/reporte.md).
+## S3-112 — Rutas de DTE y SII simulado en Kong y compose (2026-11-29)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] Kong publica `POST /api/dte` con JWT y permite `OPTIONS`. Los scripts de arranque propagan a MS-2 el puerto publicado por Compose. El Compose oficial limpio y el arranque habitual en Windows generaron ventas `COMPLETADA` desde Electron en 5050 y 5051. Ambas quedaron vinculadas a un DTE `ACEPTADO` con folio y `trackId` verificados en PostgreSQL y en el log de `payment-simulator`. El POST idempotente vía Kong devolvió el mismo DTE y `GET /api/tenants` siguió respondiendo 200. Kubernetes [NO VERIFICADO]. [Evidencia](../qa/S3-112/reporte.md).
+
+## S3-109 — Datos fiscales del emisor por tenant (2026-11-29)
+
+[IMPLEMENTADO] MS-2 siembra emisores de demostración para `demo` y `donpepe` en Development y guarda los cuatro campos fiscales en el XML de las nuevas boletas. Un RUT inválido devuelve 400 antes de consumir folio, persistir o llamar al SII. PostgreSQL 16.15 aislado verificó migración limpia e histórica, seed repetido, emisor por tenant, idempotencia y conservación de folios. El despliegue remoto queda [NO VERIFICADO]. [Evidencia](../qa/S3-109/reporte.md).
+
+## S3-103 — Seed de inventario por tenant (2026-11-28)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] `POST /seed?sucursal_id=…` usa JWT ADMIN, valida sucursal y consulta catálogo con ese token; siembra solo el tenant autenticado. SeedData recibe IDs explícitos, conserva existencias y evita duplicados incluso ante concurrencia. Development inicializa Demo y Don Pepe; sucursal Demo alineada con MS-1, sin borrar datos históricos. Regresión MS-4 57/57 e integración PostgreSQL/TestServer 10/10; dependencias MS-1/MS-3 simuladas. El endpoint sigue deshabilitado en Production. Clúster [NO VERIFICADO]. [Evidencia](../qa/S3-103/reporte.md).
+
+## S3-102 — Lotes por vencer en Admin Inventario (2026-11-28)
+
+[IMPLEMENTADO] Tabla con producto, cantidad y vencimiento, filtro de 0–365 días y JWT/sucursal en GET `/api/lotes`. Tras recepción se refrescan stock y lotes sin recargar. Errores diferenciados y reintento solo de lectura; respuestas atrasadas descartadas. TypeScript y 25/25 E2E Admin con APIs simuladas aprobados. Clúster y servicios reales para esta pantalla [NO VERIFICADOS]. [Evidencia](../qa/S3-102/reporte.md).
+
+## S3-101 — Inventario por HTTP desde outbox (2026-11-28)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] Con `Kafka:Enabled=false`, MS-5 entrega `sale.completed` por HTTP interno a MS-4, con clave de servicio y el mismo payload/EventId persistido. MS-4 reutiliza SaleEventProcessor en transacción serializable. Solo 204 procesado/duplicado confirma entrega; errores conservan los reintentos existentes. No se agregó ruta en Kong. PostgreSQL/TestServer: 5/5 pruebas dirigidas; regresión MS-4: 56/56. Otros eventos, incluido sale.reversed, fallan explícitamente sin fingir entrega. Requiere despliegue/configuración por scrum master; clúster [NO VERIFICADO]. [Evidencia](../qa/S3-101/reporte.md).
+
 ## S3-100 — Descuento de stock sin lotes (2026-11-27)
 
 [IMPLEMENTADO Y PROBADO UNITARIAMENTE] MS-4 descuenta stock agregado suficiente cuando no existen lotes del producto, tenant y sucursal. Conserva FEFO si hay lotes, rechaza stock/lotes existentes insuficientes sin persistencia parcial y registra movimiento y EventId en la unidad de trabajo existente. Regresión dirigida: 45/45 antes y 52/52 después, con siete casos nuevos sobre repositorio/procesador reales y EF InMemory. No se alteraron offsets ni datos del diagnóstico S3-099. Broker, PostgreSQL y despliegue remoto para esta modificación [NO VERIFICADOS]. [Evidencia](../qa/S3-100/reporte.md).

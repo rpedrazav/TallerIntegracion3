@@ -112,7 +112,7 @@ public class SeedData_Tests : IDisposable
     public void WarehouseSeedData_InsertaStockParaLos30Productos_ConCantidadAleatoriaYStockMinimo5()
     {
         // Act
-        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext);
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext, WarehouseInventoryService.Data.SeedData.DemoTenantId, WarehouseInventoryService.Data.SeedData.DemoSucursalId, WarehouseInventoryService.Data.SeedData.ProductoIds);
 
         // Assert — 30 registros de stock creados
         var stocks = _warehouseContext.Stocks.IgnoreQueryFilters().ToList();
@@ -146,7 +146,7 @@ public class SeedData_Tests : IDisposable
     public void WarehouseSeedData_CantidadesSonVariadas_NoTodasIguales()
     {
         // Act
-        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext);
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext, WarehouseInventoryService.Data.SeedData.DemoTenantId, WarehouseInventoryService.Data.SeedData.DemoSucursalId, WarehouseInventoryService.Data.SeedData.ProductoIds);
 
         // Assert — Al menos 5 cantidades distintas entre los 30 productos
         var stocks = _warehouseContext.Stocks.IgnoreQueryFilters().ToList();
@@ -162,7 +162,7 @@ public class SeedData_Tests : IDisposable
     public void WarehouseSeedData_EsReproducible_MismaSemillaMismoResultado()
     {
         // Act — Ejecutar en un contexto
-        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext);
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext, WarehouseInventoryService.Data.SeedData.DemoTenantId, WarehouseInventoryService.Data.SeedData.DemoSucursalId, WarehouseInventoryService.Data.SeedData.ProductoIds);
         var stocks1 = _warehouseContext.Stocks.IgnoreQueryFilters()
             .OrderBy(s => s.ProductoId)
             .Select(s => s.CantidadActual)
@@ -173,7 +173,7 @@ public class SeedData_Tests : IDisposable
             .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
             .Options;
         using var ctx2 = new WarehouseInventoryService.Data.WarehouseDbContext(options2);
-        WarehouseInventoryService.Data.SeedData.Initialize(ctx2);
+        WarehouseInventoryService.Data.SeedData.Initialize(ctx2, WarehouseInventoryService.Data.SeedData.DemoTenantId, WarehouseInventoryService.Data.SeedData.DemoSucursalId, WarehouseInventoryService.Data.SeedData.ProductoIds);
         var stocks2 = ctx2.Stocks.IgnoreQueryFilters()
             .OrderBy(s => s.ProductoId)
             .Select(s => s.CantidadActual)
@@ -188,8 +188,8 @@ public class SeedData_Tests : IDisposable
     public void WarehouseSeedData_EjecutarDosVeces_EsIdempotente()
     {
         // Act
-        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext);
-        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext);
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext, WarehouseInventoryService.Data.SeedData.DemoTenantId, WarehouseInventoryService.Data.SeedData.DemoSucursalId, WarehouseInventoryService.Data.SeedData.ProductoIds);
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext, WarehouseInventoryService.Data.SeedData.DemoTenantId, WarehouseInventoryService.Data.SeedData.DemoSucursalId, WarehouseInventoryService.Data.SeedData.ProductoIds);
 
         // Assert
         _warehouseContext.Stocks.IgnoreQueryFilters().Count().Should().Be(30);
@@ -199,7 +199,7 @@ public class SeedData_Tests : IDisposable
     [Fact]
     public void WarehouseSeedData_CreaDosLotesPorProducto_CuyaSumaCoincideConStock()
     {
-        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext);
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext, WarehouseInventoryService.Data.SeedData.DemoTenantId, WarehouseInventoryService.Data.SeedData.DemoSucursalId, WarehouseInventoryService.Data.SeedData.ProductoIds);
 
         var stocks = _warehouseContext.Stocks.IgnoreQueryFilters().ToList();
         var lotes = _warehouseContext.Lotes.IgnoreQueryFilters().ToList();
@@ -231,7 +231,7 @@ public class SeedData_Tests : IDisposable
         });
         _warehouseContext.SaveChanges();
 
-        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext);
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext, WarehouseInventoryService.Data.SeedData.DemoTenantId, WarehouseInventoryService.Data.SeedData.DemoSucursalId, WarehouseInventoryService.Data.SeedData.ProductoIds);
 
         var stock = _warehouseContext.Stocks.IgnoreQueryFilters().Single(s => s.ProductoId == productoId);
         stock.CantidadActual.Should().Be(12);
@@ -244,6 +244,26 @@ public class SeedData_Tests : IDisposable
     /// <summary>
     /// TI3-258: Verifica que las constantes del seed están correctamente definidas.
     /// </summary>
+    [Fact]
+    public void WarehouseSeedData_DonPepeCoincideConCatalogoYSucursal_NoDuplicaNiTocaDemo()
+    {
+        var seed = WarehouseInventoryService.Data.SeedData.DonPepeProductoIds;
+        CatalogPricingService.Data.SeedData.InitializeDonPepe(_catalogContext);
+        seed.Should().BeEquivalentTo(_catalogContext.Productos.IgnoreQueryFilters().Select(p => p.Id));
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext,
+            WarehouseInventoryService.Data.SeedData.DemoTenantId, WarehouseInventoryService.Data.SeedData.DemoSucursalId,
+            WarehouseInventoryService.Data.SeedData.ProductoIds);
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext,
+            WarehouseInventoryService.Data.SeedData.DonPepeTenantId, WarehouseInventoryService.Data.SeedData.DonPepeSucursalId, seed);
+        WarehouseInventoryService.Data.SeedData.Initialize(_warehouseContext,
+            WarehouseInventoryService.Data.SeedData.DonPepeTenantId, WarehouseInventoryService.Data.SeedData.DonPepeSucursalId, seed);
+        _warehouseContext.Stocks.IgnoreQueryFilters().Should().HaveCount(38);
+        _warehouseContext.Lotes.IgnoreQueryFilters().Should().HaveCount(76);
+        _warehouseContext.Stocks.IgnoreQueryFilters()
+            .Where(s => s.TenantId == WarehouseInventoryService.Data.SeedData.DonPepeTenantId)
+            .Should().HaveCount(8).And.OnlyContain(s => s.SucursalId == CatalogPricingService.Data.SeedData.DonPepeSucursalId);
+    }
+
     [Fact]
     public void SeedData_ConstantesConfiguradasCorrectamente()
     {

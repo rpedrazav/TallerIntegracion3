@@ -18,6 +18,7 @@ import AdminRoles from './pages/AdminRoles';
 import AdminInventario from './pages/AdminInventario';
 import AdminSucursales from './pages/AdminSucursales';
 import AdminMinimarkets from './pages/AdminMinimarkets';
+import AdminBoletas from './pages/AdminBoletas';
 
 interface AdminRouteProps {
   children: React.ReactNode;
@@ -90,6 +91,7 @@ export default function App() {
           <Route path="/admin/sucursales" element={<AdminSucursales />} />
           <Route path="/admin/minimarkets" element={<AdminMinimarkets />} />
           <Route path="/admin/productos" element={<ProductosPage />} />
+          <Route path="/admin/boletas" element={<AdminBoletas />} />
           <Route path="/admin/configuracion" element={<Admin />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

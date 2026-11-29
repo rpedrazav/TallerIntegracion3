@@ -4,6 +4,7 @@ import { posApi, TurnoActivo, VentaPendiente } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { parseJwt } from '../utils/jwt';
 import { mensajeErrorAnulacion } from './erroresAnulacion';
+import ComprobantePago from '../components/pos/ComprobantePago';
 
 const buttonStyle: React.CSSProperties = { padding: '0.5rem 1rem', borderRadius: 8, border: '1px solid var(--color-line)', background: 'transparent', color: 'var(--color-ink)', fontWeight: 600, cursor: 'pointer' };
 
@@ -22,6 +23,8 @@ export default function VentasTurnoPage() {
   const [errorAnulacion, setErrorAnulacion] = useState('');
   const solicitudEnCurso = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const boletaDialogRef = useRef<HTMLDialogElement>(null);
+  const [ventaBoleta, setVentaBoleta] = useState<VentaPendiente | null>(null);
 
   // ADMIN elige entre los turnos abiertos del tenant; el CAJERO solo ve el suyo.
   useEffect(() => {
@@ -150,6 +153,12 @@ export default function VentasTurnoPage() {
                     >
                       {abierta ? 'Ocultar detalle' : `Ver detalle (${items.length})`}
                     </button>
+                    {v.documento_id && (
+                      <button type="button" style={buttonStyle} onClick={() => {
+                        setVentaBoleta(v);
+                        boletaDialogRef.current?.showModal();
+                      }}>Reimprimir boleta</button>
+                    )}
                   </td>
                   {isAdmin && <td align="right">{v.estado === 'COMPLETADA' && <button type="button" style={buttonStyle} onClick={() => abrirAnulacion(v)}>Anular</button>}</td>}
                 </tr>
@@ -201,6 +210,11 @@ export default function VentasTurnoPage() {
       </table>
       {ventas.length === 0 && turnoId && !error && <p>Este turno aún no tiene ventas.</p>}
 
+      <dialog ref={boletaDialogRef} aria-labelledby="boleta-titulo" onClose={() => setVentaBoleta(null)}>
+        <h3 id="boleta-titulo">Reimprimir boleta</h3>
+        {ventaBoleta && <ComprobantePago key={ventaBoleta.id} venta={ventaBoleta} />}
+        <button type="button" style={buttonStyle} onClick={() => boletaDialogRef.current?.close()}>Cerrar</button>
+      </dialog>
       <dialog ref={dialogRef} aria-labelledby="anular-titulo" onCancel={e => { if (solicitudEnCurso.current) e.preventDefault(); }} style={{ border: '1px solid var(--color-line)', borderRadius: 12, background: 'var(--color-surface)', color: 'var(--color-ink)' }}>
         <div style={{ padding: '1.5rem', maxWidth: 420 }}>
           <h3 id="anular-titulo" style={{ marginTop: 0 }}>Anular venta {anulando?.id.slice(0, 8)}</h3>
