@@ -138,6 +138,15 @@ services:
         plugins:
           - name: jwt
 
+      - name: dte-detail-route
+        paths:
+          - '~/api/dte/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+        strip_path: false
+        methods:
+          - GET
+        plugins:
+          - name: jwt
+
   # --------------------------------------------------------------------------
   # MS-3: Catalog & Pricing Service (Host :5203)
   # --------------------------------------------------------------------------

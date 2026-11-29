@@ -38,6 +38,7 @@ El plugin `jwt` de Kong valida el token antes de llegar al microservicio: busca 
 | `tenant-identity-service` | `http://host.docker.internal:5124` | `/api/roles` | `GET, POST, PUT, DELETE, OPTIONS` | ✅ Sí |
 | `tax-compliance-service` | `http://host.docker.internal:5239` | `/api/tax`, `/api/comprobantes` | `GET, POST, OPTIONS` | ✅ Sí |
 | `tax-compliance-service` | `http://host.docker.internal:5239` | `/api/dte` | `POST, OPTIONS` | ✅ Sí |
+| `tax-compliance-service` | `http://host.docker.internal:5239` | `/api/dte/{id}` (UUID) | `GET` | ✅ Sí |
 | `catalog-pricing-service` | `http://host.docker.internal:5203` | `/api/catalog`, `/api/precios`, `/api/categorias`, `/seed` | `GET, POST, PUT, DELETE, OPTIONS` | ✅ Sí |
 | `warehouse-inventory-service` | `http://host.docker.internal:5205` | `/api/stock` | `GET, POST, PUT, DELETE, OPTIONS` | ✅ Sí |
 | `pos-cart-service` | `http://host.docker.internal:5000` | `/api/turnos` | `GET, POST, PUT, DELETE, OPTIONS` | ✅ Sí |

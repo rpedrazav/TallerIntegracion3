@@ -152,6 +152,9 @@ namespace TaxComplianceService.Data.Migrations
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DetalleItemsJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<DateTime?>("EmitidoEn")
                         .HasColumnType("timestamp with time zone");
 

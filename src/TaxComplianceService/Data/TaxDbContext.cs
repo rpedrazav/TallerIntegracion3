@@ -54,6 +54,7 @@ public class TaxDbContext : DbContext
             e.Property(d => d.TipoDocumento).IsRequired().HasMaxLength(20);
             e.Property(d => d.Estado).IsRequired().HasMaxLength(20).HasDefaultValue("PENDIENTE");
             e.Property(d => d.ContenidoXml).IsRequired();
+            e.Property(d => d.DetalleItemsJson).HasColumnType("jsonb");
             e.Property(d => d.CodigoAutorizacion).HasMaxLength(100);
             e.Property(d => d.MontoTotal).HasPrecision(12, 2);
             e.Property(d => d.MontoImpuesto).HasPrecision(12, 2);

@@ -150,6 +150,109 @@ public sealed class EmisorFiscalIntegrationTests : IAsyncLifetime
             new XElement("RazonSocial", nombre), new XElement("Giro", giro), new XElement("DireccionFiscal", direccion))));
     }
 
+    [Fact]
+    public async Task GetDte_ConservaSnapshotPesableYEmisor_AislaTenantsYNoReemite()
+    {
+        await using var db = new Tax.Data.TaxDbContext(_options);
+        await db.Database.MigrateAsync();
+        Tax.Data.ConfiguracionFiscalSeed.Initialize(db);
+
+        var sii = new SiiStub();
+        using var server = CrearServidor(sii);
+        using var client = server.CreateClient();
+        Autenticar(client, Demo);
+        var venta = Guid.NewGuid();
+        using var post = await client.PostAsJsonAsync("/api/dte", new
+        {
+            venta_id = venta,
+            items = new[]
+            {
+                new { nombre = "Manzana", precio = 1500m, cantidad = 1.25m, peso_kg = (decimal?)1.25m },
+                new { nombre = "Pan", precio = 125m, cantidad = 2m, peso_kg = (decimal?)null },
+            },
+        });
+        Assert.Equal(HttpStatusCode.Created, post.StatusCode);
+        var snapshot = (await post.Content.ReadFromJsonAsync<Tax.Models.DteResponse>())!;
+        Assert.Equal("ACEPTADO", snapshot.Estado);
+        Assert.True(snapshot.DetalleDisponible);
+        Assert.Collection(snapshot.Items!,
+            item => Assert.Equal(new Tax.Models.DteItem("Manzana", 1.25m, "kg", 1500, 1875, 356, 2231), item),
+            item => Assert.Equal(new Tax.Models.DteItem("Pan", 2, "un", 125, 250, 48, 298), item));
+        Assert.Equal(snapshot.Subtotal, snapshot.Items!.Sum(item => item.Subtotal));
+        Assert.Equal(snapshot.Iva, snapshot.Items!.Sum(item => item.Iva));
+        Assert.Equal(snapshot.Total, snapshot.Items!.Sum(item => item.Total));
+        Assert.Equal(new Tax.Models.DteEmisor("76.123.456-0", "Minimarket Demo",
+            "Venta al por menor de abarrotes y productos de consumo", "Av. Providencia 1234, Santiago"), snapshot.Emisor);
+
+        var emisor = await db.ConfiguracionesFiscales.IgnoreQueryFilters().SingleAsync(c => c.TenantId == Demo);
+        emisor.RazonSocial = "Nombre nuevo";
+        await db.SaveChangesAsync();
+        using var repetido = await Emitir(client, Demo, venta);
+        Assert.Equal(HttpStatusCode.Created, repetido.StatusCode);
+        VerificarSnapshot(snapshot, (await repetido.Content.ReadFromJsonAsync<Tax.Models.DteResponse>())!);
+        Assert.Single(sii.Envios);
+        Assert.Single(await db.DocumentosTributarios.IgnoreQueryFilters().ToListAsync());
+
+        var ruta = $"/api/dte/{snapshot.Id}";
+        using var consulta = await client.GetAsync(ruta);
+        Assert.Equal(HttpStatusCode.OK, consulta.StatusCode);
+        VerificarSnapshot(snapshot, (await consulta.Content.ReadFromJsonAsync<Tax.Models.DteResponse>())!);
+        Autenticar(client, DonPepe);
+        using var ajeno = await client.GetAsync(ruta);
+        using var ausente = await client.GetAsync($"/api/dte/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, ajeno.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, ausente.StatusCode);
+        Assert.Equal(await ausente.Content.ReadAsStringAsync(), await ajeno.Content.ReadAsStringAsync());
+        client.DefaultRequestHeaders.Authorization = null;
+        using var anonimo = await client.GetAsync(ruta);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonimo.StatusCode);
+
+        sii.Caido = true;
+        var pendiente = await Verificar201(await Emitir(client, Demo, Guid.NewGuid()), "PENDIENTE");
+        var dtePendiente = await client.GetFromJsonAsync<Tax.Models.DteResponse>($"/api/dte/{pendiente}");
+        Assert.Equal("PENDIENTE", dtePendiente!.Estado);
+        Assert.Null(dtePendiente.TrackId);
+        Assert.True(dtePendiente.DetalleDisponible);
+    }
+
+    private static void VerificarSnapshot(Tax.Models.DteResponse esperado, Tax.Models.DteResponse actual)
+    {
+        Assert.InRange(Math.Abs((esperado.CreadoEn - actual.CreadoEn).Ticks), 0L, 9L);
+        Assert.Equal(esperado.Items, actual.Items);
+        Assert.Equal(esperado with { Items = null, CreadoEn = actual.CreadoEn }, actual with { Items = null });
+    }
+
+    [Fact]
+    public async Task MigracionDesdeS3109_ConsultaDteHistoricoSinDetalleInventado()
+    {
+        await using var db = new Tax.Data.TaxDbContext(_options);
+        await db.GetService<IMigrator>().MigrateAsync("20261129120000_AddDatosFiscalesEmisor");
+        Tax.Data.ConfiguracionFiscalSeed.Initialize(db);
+        var emisorId = await db.ConfiguracionesFiscales.IgnoreQueryFilters()
+            .Where(c => c.TenantId == Demo).Select(c => c.Id).SingleAsync();
+        var documentoId = Guid.NewGuid();
+        var ventaId = Guid.NewGuid();
+        const string xml = "<DTE><Emisor><RazonSocial>Emisor histórico</RazonSocial></Emisor></DTE>";
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "DocumentosTributarios"
+                ("Id", "TenantId", "ConfiguracionFiscalId", "Numero", "TipoDocumento", "Estado", "ContenidoXml",
+                 "VentaId", "MontoTotal", "MontoImpuesto", "Reintentos", "CreadoEn")
+            VALUES ({documentoId}, {Demo}, {emisorId}, 58, 'BOLETA', 'ACEPTADO', {xml}, {ventaId}, 1190, 190, 0, NOW())
+            """);
+        await db.Database.MigrateAsync();
+
+        using var server = CrearServidor(new SiiStub());
+        using var client = server.CreateClient();
+        Autenticar(client, Demo);
+        using var response = await client.GetAsync($"/api/dte/{documentoId}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(58, json.RootElement.GetProperty("folio").GetInt64());
+        Assert.False(json.RootElement.GetProperty("detalleDisponible").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("items").ValueKind);
+        Assert.Equal("Emisor histórico", json.RootElement.GetProperty("emisor").GetProperty("razonSocial").GetString());
+    }
+
     private static async Task<Guid> Verificar201(HttpResponseMessage response, string estado)
     {
         using (response)
@@ -164,12 +267,17 @@ public sealed class EmisorFiscalIntegrationTests : IAsyncLifetime
 
     private static Task<HttpResponseMessage> Emitir(HttpClient client, Guid tenant, Guid venta)
     {
+        Autenticar(client, tenant);
+        return client.PostAsJsonAsync("/api/dte", new { venta_id = venta, items = new[] { new { precio = 1000, cantidad = 1 } } });
+    }
+
+    private static void Autenticar(HttpClient client, Guid tenant)
+    {
         var jwt = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
             claims: new[] { new Claim("tenant_id", tenant.ToString()) },
             expires: DateTime.UtcNow.AddMinutes(5),
             signingCredentials: new SigningCredentials(Key, SecurityAlgorithms.HmacSha256)));
         client.DefaultRequestHeaders.Authorization = new("Bearer", jwt);
-        return client.PostAsJsonAsync("/api/dte", new { venta_id = venta, items = new[] { new { precio = 1000, cantidad = 1 } } });
     }
 
     private TestServer CrearServidor(SiiStub sii) => new(new WebHostBuilder()

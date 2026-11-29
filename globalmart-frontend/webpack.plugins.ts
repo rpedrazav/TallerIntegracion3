@@ -10,5 +10,6 @@ export const plugins = [
   }),
   new webpack.DefinePlugin({
     'process.env.API_MODE': JSON.stringify(process.env.API_MODE || 'remote'),
+    'process.env.DTE_API_BASE_URL': JSON.stringify(process.env.DTE_API_BASE_URL || ''),
   }),
 ];

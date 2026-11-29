@@ -50,6 +50,16 @@ export const API_MODE: ApiMode = resolveApiMode(readApiMode());
 
 export const API_URLS: ServiceUrls = getApiUrls(API_MODE);
 
+function readDteApiBaseUrl(): string | undefined {
+  try {
+    return process.env.DTE_API_BASE_URL;
+  } catch {
+    return undefined;
+  }
+}
+
+export const DTE_API_BASE_URL = API_MODE === 'local' ? API_URLS.pos : readDteApiBaseUrl();
+
 export function buildServiceUrl(service: keyof ServiceUrls, path: string): string {
   const cleanPath = path.trim();
   const normalizedPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;

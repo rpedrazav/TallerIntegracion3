@@ -13,6 +13,10 @@ reglas: []
 ---
 # Estado Real de Implementación — GlobalMart OS
 
+## S3-110 — Boleta electrónica en POS y reimpresión (2026-11-29)
+
+[IMPLEMENTADO] El POS muestra y reimprime el DTE persistido mediante `GET /api/dte/{id}` con JWT. El snapshot de nuevas emisiones conserva líneas, unidades y montos. Los DTE históricos sin snapshot muestran su limitación y un fallo de consulta conserva el cobro confirmado. El listado por fecha y el historial de turnos cerrados quedan fuera de S3-110. Despliegue remoto [NO VERIFICADO]. [Evidencia](../qa/S3-110/reporte.md).
+
 ## S3-112 — Rutas de DTE y SII simulado en Kong y compose (2026-11-29)
 
 [IMPLEMENTADO Y PROBADO LOCALMENTE] Kong publica `POST /api/dte` con JWT y permite `OPTIONS`. MS-2 usa el puerto que Compose publica para el SII simulado. Una venta en efectivo desde Electron quedó `COMPLETADA` con `documento_id` y una boleta `ACEPTADO` con folio y `trackId` verificados en PostgreSQL. El POST idempotente vía Kong devolvió el mismo DTE y `GET /api/tenants` siguió respondiendo 200. Kubernetes [NO VERIFICADO]. [Evidencia](../qa/S3-112/reporte.md).

@@ -33,6 +33,8 @@ public class DocumentoTributario
     /// <summary>XML del DTE firmado digitalmente según normativa del país.</summary>
     public string ContenidoXml { get; set; } = string.Empty;
 
+    public string? DetalleItemsJson { get; set; }
+
     /// <summary>Código de autorización retornado por la Entidad Fiscal (CAE en Argentina, etc.).</summary>
     public string? CodigoAutorizacion { get; set; }
 

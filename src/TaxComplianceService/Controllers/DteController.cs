@@ -12,6 +12,18 @@ namespace TaxComplianceService.Controllers;
 [Authorize]
 public sealed class DteController(IDteService dteService) : ControllerBase
 {
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<DteResponse>> Obtener(Guid id, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirst("tenant_id")?.Value, out _))
+            return Unauthorized(new { error = "Token inválido: falta tenant_id" });
+
+        var documento = await dteService.ObtenerAsync(id, cancellationToken);
+        return documento is null
+            ? NotFound(new { error = "Documento tributario no encontrado." })
+            : Ok(DteResponse.FromModel(documento));
+    }
+
     [HttpPost]
     public async Task<IActionResult> Emitir(
         [FromBody] CrearComprobanteRequest request,
@@ -25,18 +37,7 @@ public sealed class DteController(IDteService dteService) : ControllerBase
         try
         {
             var documento = await dteService.EmitirAsync(request, tenantId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, new
-            {
-                documento.Id,
-                documento.VentaId,
-                Folio = documento.Numero,
-                documento.Estado,
-                TrackId = documento.CodigoAutorizacion,
-                Subtotal = documento.MontoTotal - documento.MontoImpuesto,
-                Iva = documento.MontoImpuesto,
-                Total = documento.MontoTotal,
-                documento.CreadoEn
-            });
+            return StatusCode(StatusCodes.Status201Created, DteResponse.FromModel(documento));
         }
         catch (ArgumentException ex)
         {

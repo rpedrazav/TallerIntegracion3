@@ -155,5 +155,6 @@ test('S2-108: comprobante de pago en efectivo muestra montos de MS-5, monto reci
   await expect(receipt).toContainText('EFECTIVO');
   await expect(receipt).toContainText('$ 2.000');
   await expect(receipt).toContainText('$ 810');
+  await expect(receipt).toContainText('No hay boleta electrónica disponible');
   await expect(receipt).toContainText('No emitido (comprobante simulado)');
 });

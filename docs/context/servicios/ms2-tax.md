@@ -23,6 +23,8 @@ reglas: [RN-03, RF-05, RF-08, TC-01]
 
 Kong local entrega `POST /api/dte` a MS-2 con JWT. MS-2 usa `Sii:BaseUrl=http://localhost:5050` para llegar al contenedor del simulador mediante el puerto publicado por Compose. `Sii__BaseUrl` permite sobrescribir la URL. [Evidencia S3-112](../../qa/S3-112/reporte.md).
 
+[IMPLEMENTADO] `GET /api/dte/{id}` recupera el DTE del tenant autenticado. Comparte DTO con POST y lee el emisor de su XML histórico. La migración `AddDetalleItemsDte` agrega `DetalleItemsJson` anulable. Los DTE previos siguen consultables con `items: null`. [Evidencia S3-110](../../qa/S3-110/reporte.md).
+
 ## Estructura del proyecto
 
 ```

@@ -17,7 +17,8 @@ public sealed class DteClient(
             venta.Items.Select(item => new DteItem(
                 item.NombreProducto,
                 item.PrecioUnitario,
-                item.Cantidad)).ToList());
+                item.Cantidad,
+                item.PesoKg)).ToList());
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/dte")
         {
@@ -59,7 +60,8 @@ public sealed class DteClient(
     private sealed record DteItem(
         [property: JsonPropertyName("nombre")] string Nombre,
         [property: JsonPropertyName("precio")] decimal Precio,
-        [property: JsonPropertyName("cantidad")] decimal Cantidad);
+        [property: JsonPropertyName("cantidad")] decimal Cantidad,
+        [property: JsonPropertyName("peso_kg"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? PesoKg);
 
     private sealed record DteResponse(Guid Id);
 }

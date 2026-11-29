@@ -5,7 +5,7 @@ titulo: Pantallas del Frontend — GlobalMart OS
 estado: parcial
 fuentes: [globalmart-frontend/src/pages/, globalmart-frontend/src/components/, globalmart-frontend/src/api/client.ts, globalmart-frontend/src/hardware/scale-cart.ts, globalmart-frontend/src/payments/SimulatedTerminalAdapter.ts, globalmart-frontend/src/payments/terminal-ipc.ts, globalmart-frontend/src/payments/synchronizeCardPayment.ts, globalmart-frontend/src/preload.ts, globalmart-frontend/tests/scale-main-preload.integration.test.cjs, globalmart-frontend/tests/user-edit.test.cjs, globalmart-frontend/tests/user-deactivation.test.cjs, globalmart-frontend/e2e/admin-flows.spec.ts, globalmart-frontend/e2e/productos-admin.spec.ts, globalmart-frontend/e2e/weight-cart.spec.ts, globalmart-frontend/tests/terminal-port.test.cjs, globalmart-frontend/tests/terminal-ipc.test.cjs, globalmart-frontend/tests/synchronized-card-payment.test.cjs]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-28
+ultima_revision: 2026-11-29
 depende_de: [estructura, ms1-identity, ms5-pos, guia-estilo]
 publica: []
 consume: []
@@ -86,6 +86,10 @@ S2-080: tres pruebas E2E controladas recorren lectura estable y confirmación, m
 Al seleccionar un producto con `esPesoVariable`, el POS llama exclusivamente a `readStableWeightForCart(window.api.scale)`. Mientras espera bloquea otra lectura y muestra estado; solo ofrece confirmar cuando recibe un peso estable, positivo, en kg, de al menos 10 g y con precisión de 1 g. Un dato corrupto, error o desconexión deja el carrito sin cambios y presenta un mensaje. El intento siguiente consulta el estado y reconecta antes de leer cuando corresponde.
 
 La cantidad de una línea pesable se muestra con tres decimales en kg y no puede editarse manualmente. Crear, agregar y modificar envían `cantidad = peso_kg` y `peso_kg`; los totales posteriores continúan proviniendo de MS-5. La prueba integrada de simulador/main/preload confirma la secuencia válida, corrupta, desconectada y recuperada; hardware real [NO VERIFICADO].
+
+### Boleta electrónica en POS — S3-110 [IMPLEMENTADO]
+
+Después de cobrar, `ComprobantePago` consulta el DTE por `documento_id` y muestra folio, emisor histórico, detalle, neto, IVA, total, estado y sello «SII SIMULADO». «Reimprimir boleta» en ventas del turno vuelve a consultar el documento persistido y reutiliza la impresión existente. Una consulta fallida se puede reintentar. Un DTE `PENDIENTE` o un DTE ausente conserva el estado comercial del cobro. Sin ID se mantiene disponible el comprobante de pago anterior. El modo local usa Kong. En remoto, el empaquetado requiere `DTE_API_BASE_URL` con la URL HTTPS de MS-2 o su gateway, terminada en `/api`. Despliegue remoto [NO VERIFICADO]. [Evidencia](../../qa/S3-110/reporte.md).
 
 ### Modal de cobro — contrato visual S2-046 [IMPLEMENTADO]
 

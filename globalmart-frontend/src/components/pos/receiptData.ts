@@ -1,4 +1,4 @@
-import type { VentaPendiente } from '../../api/client';
+import type { DteResponse, VentaPendiente } from '../../api/client';
 
 export interface SafeReceiptItem {
   id: string;
@@ -7,6 +7,9 @@ export interface SafeReceiptItem {
   pesoKg: number | null;
   precioUnitario: number;
   subtotal: number;
+  unidad?: 'kg' | 'un' | null;
+  iva?: number;
+  total?: number;
 }
 
 export interface SafeReceiptData {
@@ -33,6 +36,7 @@ export interface BuildSafeReceiptOptions {
   reference?: string | null;
   change?: number | null;
   cashReceived?: number | null;
+  dte?: DteResponse;
 }
 
 export const SIMULATED_RECEIPT_LABEL = '*** COMPROBANTE DE PAGO SIMULADO ***';
@@ -50,18 +54,29 @@ export function buildSafeReceiptData(
 ): SafeReceiptData {
   const esTarjeta = venta.metodo_pago === 'TARJETA';
   const rawRef = options.reference?.trim() || null;
+  const { dte } = options;
 
   return {
     ventaId: venta.id,
     ventaCodigoCorto: venta.id.slice(0, 8),
     estado: venta.estado,
-    fechaIso: venta.created_at ?? null,
+    fechaIso: dte?.creadoEn ?? venta.created_at ?? null,
     metodoPago: venta.metodo_pago,
     esTarjeta,
-    subtotal: venta.subtotal,
-    impuestos: venta.impuestos,
-    total: venta.total,
-    items: (venta.items ?? []).map((item) => ({
+    subtotal: dte?.subtotal ?? venta.subtotal,
+    impuestos: dte?.iva ?? venta.impuestos,
+    total: dte?.total ?? venta.total,
+    items: dte ? (dte.detalleDisponible ? dte.items ?? [] : []).map((item, index) => ({
+      id: String(index),
+      nombre: item.nombre ?? 'Sin nombre registrado',
+      cantidad: item.cantidad,
+      pesoKg: null,
+      unidad: item.unidad,
+      precioUnitario: item.precioUnitario,
+      subtotal: item.subtotal,
+      iva: item.iva,
+      total: item.total,
+    })) : (venta.items ?? []).map((item) => ({
       id: item.id,
       nombre: item.nombre_producto,
       cantidad: item.cantidad,
@@ -77,8 +92,8 @@ export function buildSafeReceiptData(
       ? options.change
       : null,
     esSimulado: true,
-    rotuloSimulado: SIMULATED_RECEIPT_LABEL,
-    avisoNoTributario: NON_DTE_NOTICE,
-    folioDte: NO_DTE_FOLIO_TEXT,
+    rotuloSimulado: dte ? 'SII SIMULADO' : SIMULATED_RECEIPT_LABEL,
+    avisoNoTributario: dte ? '' : NON_DTE_NOTICE,
+    folioDte: dte ? String(dte.folio) : NO_DTE_FOLIO_TEXT,
   };
 }

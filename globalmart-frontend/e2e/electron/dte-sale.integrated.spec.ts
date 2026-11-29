@@ -22,4 +22,14 @@ test('@integrado el cobro en efectivo genera y vincula la boleta DTE', async ({ 
   const { venta } = await response.json();
   expect(venta.estado).toBe('COMPLETADA');
   expect(venta.documento_id).toMatch(/^[0-9a-f-]{36}$/i);
+  const receipt = page.getByLabel('Comprobante de pago seguro');
+  await expect(receipt).toContainText('Estado SII: ACEPTADO');
+  await expect(receipt).toContainText('Minimarket Demo');
+  await expect(receipt).toContainText(producto);
+  await expect(receipt.getByText('SII SIMULADO', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar cobro' }).click();
+  await page.getByRole('link', { name: 'Ventas del turno' }).click();
+  await page.getByRole('button', { name: 'Reimprimir boleta' }).click();
+  await expect(receipt).toContainText('Estado SII: ACEPTADO');
+  await expect(receipt).toContainText(producto);
 });

@@ -1,9 +1,9 @@
 import axios, { AxiosError, AxiosInstance } from 'axios';
-import { API_URLS } from '../config/api';
+import { API_URLS, DTE_API_BASE_URL } from '../config/api';
 
 const API_TIMEOUT_MS = 15000;
 
-function createClient(baseURL: string, protectedApi: boolean): AxiosInstance {
+function createClient(baseURL: string, protectedApi: boolean, logoutOnUnauthorized = true): AxiosInstance {
   const client = axios.create({ baseURL, timeout: API_TIMEOUT_MS });
 
   if (protectedApi) {
@@ -13,7 +13,7 @@ function createClient(baseURL: string, protectedApi: boolean): AxiosInstance {
       return config;
     });
     client.interceptors.response.use(undefined, async (error: AxiosError) => {
-      if (error.response?.status === 401) {
+      if (logoutOnUnauthorized && error.response?.status === 401) {
         await window.api.logout().catch(() => undefined);
         localStorage.removeItem('token');
         window.location.hash = '#/login';
@@ -29,6 +29,39 @@ const identity = createClient(API_URLS.identity, false);
 const identityAuth = createClient(API_URLS.identity, true);
 const catalog = createClient(API_URLS.catalog, true);
 const pos = createClient(API_URLS.pos, true);
+const dte = DTE_API_BASE_URL ? createClient(DTE_API_BASE_URL, true, false) : null;
+
+export interface DteItem {
+  nombre: string | null;
+  cantidad: number;
+  unidad: 'kg' | 'un' | null;
+  precioUnitario: number;
+  subtotal: number;
+  iva: number;
+  total: number;
+}
+
+export interface DteResponse {
+  id: string;
+  ventaId: string;
+  folio: number;
+  estado: string;
+  trackId: string | null;
+  subtotal: number;
+  iva: number;
+  total: number;
+  creadoEn: string;
+  emisor: { rut: string | null; razonSocial: string | null; giro: string | null; direccion: string | null } | null;
+  detalleDisponible: boolean;
+  items: DteItem[] | null;
+}
+
+export const dteApi = {
+  async getById(id: string, signal?: AbortSignal): Promise<DteResponse> {
+    if (!dte) throw new Error('El servicio de boletas no está configurado.');
+    return (await dte.get<DteResponse>(`/dte/${encodeURIComponent(id)}`, { signal })).data;
+  },
+};
 
 export interface LoginRequest {
   email: string;
@@ -125,6 +158,7 @@ export interface CuadreResult {
 
 export interface VentaPendiente {
   id: string;
+  documento_id?: string | null;
   turno_id: string;
   subtotal: number;
   impuestos: number;

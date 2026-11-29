@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using TaxComplianceService.Data;
@@ -13,6 +14,9 @@ public sealed class DteService(
     ISiiClient siiClient,
     ILogger<DteService> logger) : IDteService
 {
+    public Task<DocumentoTributario?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
+        context.DocumentosTributarios.AsNoTracking().SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
+
     public async Task<DocumentoTributario> EmitirAsync(
         CrearComprobanteRequest request,
         Guid tenantId,
@@ -21,6 +25,9 @@ public sealed class DteService(
         var existente = await context.DocumentosTributarios
             .SingleOrDefaultAsync(d => d.VentaId == request.VentaId, cancellationToken);
         if (existente is not null) return existente;
+
+        if (request.Items.Any(item => item.PesoKg is { } peso && (peso <= 0 || peso != item.Cantidad)))
+            throw new ArgumentException("peso_kg debe ser mayor a cero y coincidir con la cantidad.");
 
         var configuracion = await context.ConfiguracionesFiscales
             .FirstOrDefaultAsync(c => c.Activa && (c.TipoDocumento == "BOLETA" || c.TipoDocumento == "39"), cancellationToken)
@@ -45,7 +52,10 @@ public sealed class DteService(
             VentaId = request.VentaId,
             MontoTotal = montos.TotalRedondeado,
             MontoImpuesto = montos.IvaRedondeado,
-            ContenidoXml = CrearXml(configuracion, request.VentaId, folio, montos)
+            ContenidoXml = CrearXml(configuracion, request.VentaId, folio, montos),
+            DetalleItemsJson = JsonSerializer.Serialize(montos.Items.Zip(request.Items, (linea, origen) =>
+                new DteItem(linea.Nombre, origen.PesoKg ?? linea.Cantidad, origen.PesoKg.HasValue ? "kg" : "un",
+                    linea.Precio, linea.Subtotal, linea.Iva, linea.Total)))
         };
         context.DocumentosTributarios.Add(documento);
         await context.SaveChangesAsync(cancellationToken);
