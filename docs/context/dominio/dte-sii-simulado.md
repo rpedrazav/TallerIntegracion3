@@ -21,6 +21,8 @@ En `POST /api/dte`, MS-2 valida el dígito verificador del RUT emisor con módul
 
 En S3-110, `GET /api/dte/{id}` lee el documento persistido con JWT y filtro por tenant. Devuelve 200 incluido `PENDIENTE`, 401 sin autenticación válida y el mismo 404 para un documento inexistente o ajeno. POST (201) y GET (200) comparten los campos `id`, `ventaId`, `folio`, `estado`, `trackId`, `subtotal`, `iva`, `total`, `creadoEn`, `emisor`, `detalleDisponible` e `items`. `emisor` contiene `rut`, `razonSocial`, `giro` y `direccion` del XML original, cuando están disponibles.
 
+La reimpresión usa el ID de `DocumentoTributario` que MS-5 devuelve en `documento_id`. El CSV original menciona `GET /comprobantes/{id}`, que consulta la entidad anterior `Comprobante`. El acuerdo técnico de S3-110 mantiene separados ambos contratos. La aceptación formal de esa desviación queda pendiente del responsable del backlog. [Decisión y evidencia](../../qa/S3-110/reporte.md).
+
 La emisión nueva guarda las líneas calculadas en `DetalleItemsJson`: nombre, cantidad, unidad, precio unitario, subtotal, IVA y total. MS-5 envía `peso_kg` si corresponde y MS-2 guarda `kg` conservando la cantidad facturable. Los demás ítems nuevos usan `un`. Los documentos anteriores devuelven `detalleDisponible: false` e `items: null`. Una consulta o repetición idempotente conserva el snapshot. [Evidencia](../../qa/S3-110/reporte.md).
 
 ## Libro de boletas (S3-111)

@@ -19,7 +19,9 @@ reglas: []
 
 ## S3-110 — Boleta electrónica en POS y reimpresión (2026-11-29)
 
-[IMPLEMENTADO] El POS muestra y reimprime el DTE persistido mediante `GET /api/dte/{id}` con JWT. El snapshot de nuevas emisiones conserva líneas, unidades y montos. Los DTE históricos sin snapshot muestran su limitación y un fallo de consulta conserva el cobro confirmado. El listado por fecha y el historial de turnos cerrados quedan fuera de S3-110. Despliegue remoto [NO VERIFICADO]. [Evidencia](../qa/S3-110/reporte.md).
+[IMPLEMENTADO Y PROBADO LOCALMENTE] El POS muestra y reimprime el DTE persistido mediante `GET /api/dte/{id}` con JWT. En Electron real, una venta por CLP 777 quedó `COMPLETADA` con DTE `PENDIENTE` visible y permitió completar otra venta en el mismo turno. Se comprobó un solo cobro, pago y DTE para la primera. La ruta de reimpresión distinta del CSV tiene acuerdo técnico y queda pendiente de aceptación formal en backlog. Despliegue remoto [NO VERIFICADO]. [Evidencia](../qa/S3-110/reporte.md).
+
+El snapshot de nuevas emisiones conserva líneas, unidades y montos. Los DTE históricos sin snapshot muestran su limitación y un fallo de consulta conserva el cobro confirmado. El listado por fecha y el historial de turnos cerrados quedan fuera de S3-110.
 
 ## S3-112 — Rutas de DTE y SII simulado en Kong y compose (2026-11-29)
 

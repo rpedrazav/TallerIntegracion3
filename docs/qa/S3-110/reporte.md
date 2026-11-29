@@ -6,6 +6,12 @@ Fecha 2026-11-29. Rama `dev`. Meta de Semana 12: funcionalidad de punta a punta.
 
 Mostrar la boleta después de cada venta con los montos del servidor. Si está `PENDIENTE`, indicar el estado y mantener operativa la caja. El plan incluye `npm run typecheck`. La orden de implementación conserva el comprobante anterior y establece `GET /api/dte/{id}` para reimprimir el DTE persistido.
 
+## Decisión de contrato para reimpresión
+
+El [CSV original](../../../tareas/tareas_semana12_youtrack.csv) indica «Permitir reimpresión con GET /comprobantes/{id}». El contrato implementado para la boleta electrónica es **`GET /api/dte/{id}`**. La sustitución se acordó técnicamente con Nicolás y fue autorizada durante S3-110, según la orden de corrección. La aceptación formal de la desviación por el responsable del backlog queda pendiente. El CSV conserva su redacción.
+
+`GET /comprobantes/{id}` y su alias `GET /api/comprobantes/{id}` consultan la entidad anterior `Comprobante`. En MS-5, `documento_id` identifica un `DocumentoTributario`, con folio electrónico, emisor histórico, estado SII y snapshot de ítems. El GET del DTE exige JWT y filtra por tenant. Reutilizar la ruta anterior para este objeto mezclaría dos contratos y podría romper consumidores. La reimpresión continúa leyendo el DTE persistido por ID.
+
 ## Cambios y contrato
 
 | Área | Archivos | Cambio |
@@ -37,6 +43,33 @@ Mostrar la boleta después de cada venta con los montos del servidor. Si está `
 En Electron, PostgreSQL confirmó DTE `c4018e6a-73f3-43db-be1f-6d7e7c849283`, folio **1**, `trackId` **SIM-SII-75CF1A5EE80B0760** y un ítem persistido. El sello se verificó en la vista real y en el estilo de impresión del E2E con fixtures.
 
 En el primer intento, Kong rechazó la sintaxis inicial de la regex, exit 1. El primer intento de integración tuvo 14/15, exit 1, por comparar texto JSON con distinta escala decimal en PostgreSQL. Se corrigieron la ruta y la aserción. La tabla registra las corridas finales completas.
+
+## Cierre funcional con una venta nueva y DTE pendiente
+
+Durante la revalidación se usó el Compose oficial con volúmenes exclusivos del proyecto `s3110-pendiente-7be2`, PostgreSQL 16.15, Kong y el SII simulado. El script habitual inició MS-1 a MS-5 en Development. Se seleccionaron los servicios oficiales de infraestructura y se usó Electron en el host. Se deshabilitó EventLog solo para los procesos de QA.
+
+El E2E creó un producto unitario de CLP 653 mediante `POST /api/products` y cargó cinco unidades mediante `POST /api/recepciones`. Antes de cobrar, MS-5 devolvió subtotal CLP 653, IVA CLP 124 y total CLP 777. El cajero abrió un turno nuevo y completó estos dos cobros en efectivo desde Electron.
+
+| Comprobación | Evidencia |
+|---|---|
+| Primera venta | `0c4a570e-2dfd-40b2-9500-2c5fa5645985`, estado `COMPLETADA`, HTTP 200. El modal del cobro mostró «Estado SII: PENDIENTE». |
+| DTE por Kong y PostgreSQL | `GET /api/dte/e70bf913-557c-4d93-9b14-dedb96f4dcd5` devolvió 200 con el mismo ID de venta, folio 2, CLP 777, estado `PENDIENTE` y `SIM-SII-995F96A81FFDD649`. PostgreSQL confirmó el vínculo en MS-5 y el detalle fiscal persistido en MS-2. |
+| Origen del resultado fiscal | El GET directo del SII devolvió 200 con `REVISION_DEMO_PENDIENTE` y el mismo `trackId`. El log del contenedor correlacionó los IDs de la venta y el documento. |
+| Continuidad | Se cerró el cobro y la caja volvió al carrito vacío. En el mismo turno `98deebe5-25f7-43ac-bfef-ed4e81a5cbc2` se completó la segunda venta, `faa1e9e2-1e31-49fa-b691-893759569a2f`, con DTE `ACEPTADO`. |
+| Ausencia de duplicación | La traza de Electron registró un único POST de cobro para cada ID. PostgreSQL confirmó exactamente dos ventas en el turno, un pago en MS-5 y un DTE en MS-2 para la primera venta. |
+
+| Comando dirigido | Resultado | Exit code |
+|---|---|---|
+| `docker compose -f Docker/docker-compose.yml up -d --wait --wait-timeout 150 --pull never --no-build` con la lista de servicios oficiales de infraestructura | Contenedores sanos. Se usó el proyecto QA indicado y se excluyó el servicio auxiliar frontend. | 0 |
+| `cmd.exe /d /c run-apis.bat` | MS-1 a MS-5 sanos. | 0 |
+| `npm.cmd run typecheck` | TypeScript aprobado. | 0 |
+| `node --test tests/comprobante-pago.test.cjs tests/pos-recovery.test.cjs` | 7/7. | 0 |
+| Con `API_MODE=local`, `node node_modules/@playwright/test/cli.js test e2e/dte-pos.spec.ts e2e/comprobante-seguro.spec.ts --reporter=list --output=<dir-qa>` | 4/4 con fixtures HTTP. | 0 |
+| `node e2e/electron/build.cjs` | Compilación del renderer de prueba. | 0 |
+| `node node_modules/@playwright/test/cli.js test --config playwright.electron.config.ts e2e/electron/dte-sale.integrated.spec.ts --reporter=list --output=<dir-qa>` | 2/2 con Electron real. Incluye la regresión de reimpresión `ACEPTADO` y el cobro nuevo con DTE `PENDIENTE`. | 0 |
+| `docker compose -f Docker/docker-compose.yml down --volumes` con `COMPOSE_PROJECT_NAME=s3110-pendiente-7be2` | Cero contenedores, redes y volúmenes del proyecto. Los 57 volúmenes preexistentes se conservaron. Las cinco consolas de APIs se detuvieron y se liberaron los puertos de QA. | 0 |
+
+**Cierre funcional local verificado.** El escenario prueba que el cajero puede seguir cobrando cuando el SII responde `PENDIENTE`. Una caída prolongada o un timeout del SII durante un cobro en Electron quedan **NO VERIFICADOS** en esta corrida. El despliegue remoto y la aceptación formal del endpoint alternativo también quedan pendientes.
 
 ## Comandos y entorno
 
