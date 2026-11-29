@@ -23,7 +23,7 @@ reglas: []
 
 ## S3-112 — Rutas de DTE y SII simulado en Kong y compose (2026-11-29)
 
-[IMPLEMENTADO Y PROBADO LOCALMENTE] Kong publica `POST /api/dte` con JWT y permite `OPTIONS`. MS-2 usa el puerto que Compose publica para el SII simulado. Una venta en efectivo desde Electron quedó `COMPLETADA` con `documento_id` y una boleta `ACEPTADO` con folio y `trackId` verificados en PostgreSQL. El POST idempotente vía Kong devolvió el mismo DTE y `GET /api/tenants` siguió respondiendo 200. Kubernetes [NO VERIFICADO]. [Evidencia](../qa/S3-112/reporte.md).
+[IMPLEMENTADO Y PROBADO LOCALMENTE] Kong publica `POST /api/dte` con JWT y permite `OPTIONS`. Los scripts de arranque propagan a MS-2 el puerto publicado por Compose. El Compose oficial limpio y el arranque habitual en Windows generaron ventas `COMPLETADA` desde Electron en 5050 y 5051. Ambas quedaron vinculadas a un DTE `ACEPTADO` con folio y `trackId` verificados en PostgreSQL y en el log de `payment-simulator`. El POST idempotente vía Kong devolvió el mismo DTE y `GET /api/tenants` siguió respondiendo 200. Kubernetes [NO VERIFICADO]. [Evidencia](../qa/S3-112/reporte.md).
 
 ## S3-109 — Datos fiscales del emisor por tenant (2026-11-29)
 

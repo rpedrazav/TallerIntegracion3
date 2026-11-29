@@ -15,7 +15,7 @@ reglas: []
 
 > 16 servicios definidos en `Docker/docker-compose.yml`: 8 instancias PostgreSQL 16 aisladas por microservicio (`5433`–`5440`), Zookeeper + Kafka + inicializador de topics + Kafdrop, Simulador de Pasarela de Pagos (`payment-simulator`), Kong 3.6 DB-less, Prometheus + Grafana y un contenedor auxiliar `frontend`. Los microservicios .NET (MS-1 a MS-5) se ejecutan en el host (`./run-apis.sh` / `run-apis.bat`) y son alcanzados desde Kong vía `host.docker.internal`.
 
-`payment-simulator` también ejecuta el SII simulado. MS-2 llega al puerto publicado por Compose mediante `Sii:BaseUrl=http://localhost:5050`. Con los valores por defecto basta el arranque habitual. Si se cambia `SIMULATOR_PORT`, para DTE se debe exportar `Sii__BaseUrl` con ese puerto en el host antes de iniciar MS-2. [Contrato y topología](../dominio/dte-sii-simulado.md).
+`payment-simulator` también ejecuta el SII simulado. Compose publica `${SIMULATOR_PORT:-5050}:5050`. Los scripts `run-apis` consultan el mapeo efectivo, configuran `Sii__BaseUrl` para MS-2 en el host y esperan el health check. Conservan un override explícito. [Contrato y topología](../dominio/dte-sii-simulado.md).
 
 ## Servicios definidos (verificados en `Docker/docker-compose.yml`)
 

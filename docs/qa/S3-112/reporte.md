@@ -1,8 +1,45 @@
 # S3-112 — Rutas de DTE y SII simulado en Kong y compose
 
 **Fecha:** 2026-11-29  
-**Resultado local:** CUMPLE. La venta de Electron generó una boleta `ACEPTADO`, con relación persistida y confirmación independiente por HTTP y PostgreSQL.  
+**Resultado local:** CUMPLE. El Compose oficial limpio y el arranque habitual generaron una boleta `ACEPTADO` desde Electron en cada uno de los puertos `5050` y `5051`.  
 **Despliegue remoto:** [NO VERIFICADO].
+
+## Revalidación dirigida con el Compose oficial
+
+Se modificaron `run-apis.bat` y `run-apis.sh`. Ambos consultan `docker compose -f Docker/docker-compose.yml port payment-simulator 5050` con el proyecto y contexto de la sesión. Pasan la URL publicada a MS-2 como `Sii__BaseUrl` y conservan el valor configurado explícitamente. La comprobación de salud usa ese mismo destino. Si existe el contenedor sin publicación, o el destino seleccionado no responde tras diez intentos como máximo, el script informa el error y no arranca las APIs ni inicia un segundo simulador. Sin contenedor ni URL explícita, conserva el simulador independiente en `5050`. Se mantiene el override de la pasarela de MS-5. Si falta ese override, su URL local usa el mismo puerto publicado.
+
+Antes de cada corrida se comprobaron los nombres de contenedores, los puertos y los volúmenes del proyecto exclusivo `s3112-official-f43a7d`. Se usó el archivo oficial con **16 servicios**, incluidos PostgreSQL, Kafka, Kong y el simulador. El servicio auxiliar `frontend` quedó fuera porque se abrió la aplicación de escritorio en el host. Las dos corridas empezaron con volúmenes nuevos y verificaron que la tabla de DTE todavía no existía antes de iniciar las APIs. `run-apis.bat` lanzó MS-1 a MS-5 en Development y en sus puertos habituales. La única variable adicional del host para APIs fue de logging de EventLog en los procesos QA. No se cambió la conexión a PostgreSQL de las aplicaciones ni se asignó manualmente `Sii__BaseUrl`.
+
+| Verificación | Puerto 5050 | Puerto 5051 |
+|---|---|---|
+| Compose oficial y servicios sanos | Exit 0 | Exit 0 |
+| `run-apis.bat` y cinco APIs sanas | Exit 0, SII en `localhost:5050` | Exit 0, SII en `localhost:5051` |
+| Venta real en Electron | `ae5ed1b4-9b8e-4a27-ae40-4fac594c67a3`, `COMPLETADA` | `aea0da21-c5ef-4147-9daf-b9f54d9d8f59`, `COMPLETADA` |
+| `documento_id` persistido en MS-5 | `ca5ffca1-9e86-499c-92c7-f1b959cee839` | `11473727-bf0a-427b-b783-c985aae6eae0` |
+| PostgreSQL MS-2 y log `sii_simulator.boleta` del contenedor | Folio 1, `ACEPTADO`, `SIM-SII-3F12C5D7E1C9FD11` | Folio 1, `ACEPTADO`, `SIM-SII-FFE3728ABF9EE8EE` |
+| Emisor y stock | RUT Demo `76.123.456-0` en XML, stock inicial 21 del producto Naranja Valencia Malla 1kg | Igual |
+| HTTP vía Kong | Venta 200, DTE 401 sin JWT y 201 con JWT para la misma venta, tenants 200 con Demo y Don Pepe | Igual |
+| Automatización de la venta | Exit 0, Electron mostró `Estado SII: ACEPTADO` | Exit 0, Electron mostró `Estado SII: ACEPTADO` y `5050` permaneció sin simulador |
+
+Comandos ejecutados desde la raíz del repositorio, con `COMPOSE_PROJECT_NAME` definido para los procesos de QA:
+
+```text
+docker compose -f Docker/docker-compose.yml config --format json
+docker compose -f Docker/docker-compose.yml up -d --wait --wait-timeout 150 --pull never --no-build grafana kafdrop kafka kafka-init-topics kong payment-simulator postgres-analytics postgres-catalog postgres-loyalty postgres-pos postgres-supply postgres-tax postgres-tenant postgres-warehouse prometheus zookeeper
+cmd.exe /d /c run-apis.bat
+docker compose -f Docker/docker-compose.yml port payment-simulator 5050
+docker compose -f Docker/docker-compose.yml logs payment-simulator
+bash -n run-apis.sh
+bash scripts/test-run-apis-sii.sh
+```
+
+Para Electron se ejecutó `npm.cmd start` desde `globalmart-frontend` con `API_MODE=local` y argumentos de diagnóstico para conectar Playwright por CDP y usar un perfil de QA. Los dos recorridos completaron sus aserciones con exit 0. Después se detuvieron las instancias de desarrollo. Para la segunda corrida solo cambió `SIMULATOR_PORT=5051` y se recrearon los recursos exclusivos de QA. Los escenarios de Bash con dobles cubrieron 5050, 5051, override, Compose no sano, contenedor detenido, host disponible y arranque independiente, con **7/7** y exit 0.
+
+En Windows, un override explícito a un puerto inaccesible devuelve 1 aunque el contenedor de Compose esté sano. Con el contenedor detenido, el script devuelve 1 e indica que el puerto no está publicado. Las dos corridas usaron la versión de Windows para el arranque real. Bash se comprobó en Git Bash con dobles de comandos. Arranque nativo en Linux/macOS y publicación remota quedan [NO VERIFICADO]. El upstream de pasarela de Kong sigue en `5050` y sus rutas de pago con puerto alternativo quedan fuera de esta verificación.
+
+Se detuvieron las cinco consolas hijas de APIs y el Electron de QA después de cada corrida. `docker compose -f Docker/docker-compose.yml down --volumes` devolvió 0 en ambos casos, con `COMPOSE_PROJECT_NAME=s3112-official-f43a7d`. La inspección final encontró cero contenedores, redes y volúmenes de ese proyecto. Los 14 volúmenes preexistentes identificados por nombre se conservaron.
+
+## Evidencia anterior en Compose alternativo de QA
 
 ## Cambios
 
@@ -41,5 +78,5 @@ Se usó el proyecto Compose desechable `s3112-87529619`, con Kong 3.6 leyendo el
 
 ## Contexto para Rodrigo y el equipo
 
-- **Local.** Kong reenvía `/api/dte` completo a MS-2 en el host. MS-2 usa el mismo proceso `payment-simulator` que Compose publica en 5050, mediante `Sii:BaseUrl`. El arranque habitual funciona para DTE con esos valores. Si se personaliza `SIMULATOR_PORT`, configurar `Sii__BaseUrl` en el host para que coincida. `/api/tenants` conserva su ruta, servicio y autorización.
+- **Local.** Kong reenvía `/api/dte` completo a MS-2 en el host. Los scripts de arranque le pasan el puerto que publica el Compose oficial. Si se personaliza `SIMULATOR_PORT`, se usa el puerto resuelto automáticamente. `/api/tenants` conserva su ruta, servicio y autorización.
 - **Kubernetes.** El manifiesto existente configura `Sii__BaseUrl=http://127.0.0.1:5050` y el sidecar `sii-simulator` en MS-2. El equipo de despliegue debe verificar que el ConfigMap `payment-simulator-code` incluya `server.js` y `sii.js`, aplicar las migraciones y dejar las configuraciones fiscales de demo disponibles por tenant si el entorno no ejecuta el seed de Development. Validar el Ingress de MS-2 para `/api/dte` con JWT y el flujo venta → boleta después del despliegue manual. Rutas del simulador SII internas y ejecución remota [NO VERIFICADO].

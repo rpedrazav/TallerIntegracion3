@@ -95,7 +95,7 @@ Devuelve HTTP 200 con la misma respuesta almacenada por `POST`. Un `trackId` des
 | 404 en GET | `trackId` desconocido |
 | Timeout, conexión rechazada o respuesta inválida | MS-2 conserva el DTE como `PENDIENTE`; la venta no falla |
 
-En desarrollo, Kong publica `POST /api/dte` y `GET /api/dte/{id}` con JWT y reenvía la ruta completa a MS-2 en `host.docker.internal:5239`. MS-2 corre en el host y consume el SII a través del puerto publicado por el contenedor `payment-simulator`, con `Sii:BaseUrl=http://localhost:5050`. Las rutas `/sii/boletas` quedan en el simulador. El manifiesto Kubernetes configura el sidecar y `Sii__BaseUrl=http://127.0.0.1:5050`. La ejecución remota queda [NO VERIFICADO]. [Evidencia local de emisión](../../qa/S3-112/reporte.md).
+En desarrollo, Kong publica `POST /api/dte` y `GET /api/dte/{id}` con JWT y reenvía la ruta completa a MS-2 en `host.docker.internal:5239`. MS-2 corre en el host. `run-apis.sh` y `run-apis.bat` resuelven el puerto publicado por `payment-simulator` y asignan `Sii__BaseUrl` a los procesos hijos, respetando un valor explícito. Las rutas `/sii/boletas` quedan en el simulador. El manifiesto Kubernetes configura el sidecar y `Sii__BaseUrl=http://127.0.0.1:5050`. La ejecución remota queda [NO VERIFICADO]. [Evidencia local de emisión](../../qa/S3-112/reporte.md).
 
 ## Fuera de alcance
 

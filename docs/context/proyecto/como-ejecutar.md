@@ -5,7 +5,7 @@ titulo: Cómo Ejecutar GlobalMart OS
 estado: implementado
 fuentes: [Docker/docker-compose.yml, Docker/config/kong.yaml, DOCKER.md, run-apis.bat, .github/workflows/ci.yml]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-28
+ultima_revision: 2026-11-29
 depende_de: [stack, docker-compose]
 publica: []
 consume: []
@@ -92,6 +92,8 @@ chmod +x run-apis.sh
 ```bat
 run-apis.bat
 ```
+
+Los scripts descubren el puerto publicado de `payment-simulator` en el Compose oficial y se lo pasan a MS-2 como `Sii__BaseUrl`. Si se usa un proyecto personalizado, definir `COMPOSE_PROJECT_NAME` en la sesión que levanta Compose y ejecuta el script. Para cambiar el puerto, definir `SIMULATOR_PORT` antes de levantar Compose. Un `Sii__BaseUrl` explícito tiene precedencia y el script comprueba su `/health`. Si el contenedor está detenido o el destino no responde, el arranque se detiene con un error. Sin contenedor ni destino explícito, el script puede usar el simulador independiente en `5050`.
 
 O individualmente con `dotnet run`:
 ```bash
