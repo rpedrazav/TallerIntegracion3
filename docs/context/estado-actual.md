@@ -13,6 +13,10 @@ reglas: []
 ---
 # Estado Real de Implementación — GlobalMart OS
 
+## S3-103 — Seed de inventario por tenant (2026-11-28)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] `POST /seed?sucursal_id=…` usa JWT ADMIN, valida sucursal y consulta catálogo con ese token; siembra solo el tenant autenticado. SeedData recibe IDs explícitos, conserva existencias y evita duplicados incluso ante concurrencia. Development inicializa Demo y Don Pepe; sucursal Demo alineada con MS-1, sin borrar datos históricos. Regresión MS-4 57/57 e integración PostgreSQL/TestServer 10/10; dependencias MS-1/MS-3 simuladas. El endpoint sigue deshabilitado en Production. Clúster [NO VERIFICADO]. [Evidencia](../qa/S3-103/reporte.md).
+
 ## S3-102 — Lotes por vencer en Admin Inventario (2026-11-28)
 
 [IMPLEMENTADO] Tabla con producto, cantidad y vencimiento, filtro de 0–365 días y JWT/sucursal en GET `/api/lotes`. Tras recepción se refrescan stock y lotes sin recargar. Errores diferenciados y reintento solo de lectura; respuestas atrasadas descartadas. TypeScript y 25/25 E2E Admin con APIs simuladas aprobados. Clúster y servicios reales para esta pantalla [NO VERIFICADOS]. [Evidencia](../qa/S3-102/reporte.md).

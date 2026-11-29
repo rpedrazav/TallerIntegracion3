@@ -22,6 +22,7 @@ builder.Services.AddScoped<WarehouseInventoryService.Services.RecepcionValidator
 builder.Services.AddScoped<WarehouseInventoryService.Services.LoteService>();
 builder.Services.AddScoped<WarehouseInventoryService.Messaging.ISaleEventProcessor, WarehouseInventoryService.Messaging.SaleEventProcessor>();
 builder.Services.AddHttpClient();
+builder.Services.AddScoped<WarehouseInventoryService.Services.SeedService>();
 if (builder.Configuration.GetValue("Kafka:Enabled", true))
     builder.Services.AddHostedService<WarehouseInventoryService.Messaging.KafkaConsumerService>();
 
@@ -69,7 +70,14 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<WarehouseInventoryService.Data.WarehouseDbContext>();
     db.Database.Migrate();
-    WarehouseInventoryService.Data.SeedData.Initialize(db);
+    WarehouseInventoryService.Data.SeedData.Initialize(db,
+        WarehouseInventoryService.Data.SeedData.DemoTenantId,
+        WarehouseInventoryService.Data.SeedData.DemoSucursalId,
+        WarehouseInventoryService.Data.SeedData.ProductoIds);
+    WarehouseInventoryService.Data.SeedData.Initialize(db,
+        WarehouseInventoryService.Data.SeedData.DonPepeTenantId,
+        WarehouseInventoryService.Data.SeedData.DonPepeSucursalId,
+        WarehouseInventoryService.Data.SeedData.DonPepeProductoIds);
 }
 
 app.UseCors("ElectronApp");

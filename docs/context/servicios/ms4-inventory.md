@@ -13,6 +13,14 @@ reglas: [RN-04, RN-05, RF-09, RF-10, WI-04, WI-05, WI-13, WI-14]
 ---
 # MS-4 · Warehouse & Inventory Service
 
+## S3-103 — Seed por tenant (2026-11-28)
+
+`POST /seed?sucursal_id=GUID` recibe el tenant exclusivamente del JWT. `SeedService` valida la sucursal en MS-1 y lee todas las páginas de productos activos de MS-3 con el mismo Bearer; rechaza productos de otro tenant. Solo después escribe con `SeedData.Initialize(db, tenantId, sucursalId, productoIds)` en transacción serializable. No se recibe tenant ni lista de productos desde el body.
+
+Repetir devuelve 200 con `registros_creados=0`, sin reponer stock consumido ni duplicar lotes. Completa lotes solo si no existe ninguno y hay stock positivo. Una carrera de escritura devuelve 409 para reintentar; validación: 400 sucursal vacía, 404 ajena/inactiva, 503 dependencia fallida; JWT/rol siguen 401/403. Fuera de Development devuelve 404.
+
+El arranque Development pasa explícitamente los perfiles Demo (30 productos) y Don Pepe (8 productos `30000000-…-0001..0008`). Sucursales `cccccccc-…-0001` y `cccccccc-…-0002`, alineadas con MS-1. No borra ni migra registros antiguos de la sucursal `bbbbbbbb-…-0001`. [Evidencia](../../qa/S3-103/reporte.md).
+
 ## S3-101 — Recepción interna sin Kafka (2026-11-28)
 
 `POST /internal/sale-completed` exige esquema `InventoryServiceKey` y header `X-Service-Key`, comparado con `InventoryDelivery:ServiceKey`. Clave ausente, incorrecta o servidor sin clave: 401. Un JWT no sustituye la clave. No hay alias `/api` ni ruta agregada en Kong. Tras autenticar al servicio, el tenant procede del evento persistido de MS-5; SaleEventProcessor lo aplica al contexto. Las rutas de usuario mantienen JWT/tenant.
@@ -68,7 +76,7 @@ src/WarehouseInventoryService/
 | POST | `/stock/ajuste` | JWT + ADMIN/REPONEDOR | [IMPLEMENTADO] |
 | POST | `/recepciones` y `/api/recepciones` | JWT + ADMIN/REPONEDOR | [IMPLEMENTADO; ALIAS HTTP VERIFICADO DIRECTAMENTE] |
 | GET | `/lotes?porVencer=&sucursal_id=` | JWT + ADMIN/REPONEDOR | [IMPLEMENTADO EN CÓDIGO] |
-| POST | `/seed` | JWT + ADMIN del tenant demo (solo Development) | [IMPLEMENTADO] TI3-258 |
+| POST | `/seed` | JWT + ADMIN, sucursal del tenant (solo Development) | [IMPLEMENTADO] TI3-258 |
 | GET | `/health` | Público (`/health`) | [IMPLEMENTADO] |
 
 ### No implementados
@@ -226,4 +234,4 @@ EventoKafkaProcesado
 
 ## Integración de ramas — 2026-11-01
 
-El consumidor delega en `ISaleEventProcessor` para idempotencia y movimientos. Un stock inexistente o insuficiente queda pendiente de recuperación sin confirmar el offset. `POST /seed` requiere JWT, rol ADMIN, tenant demo y entorno Development; fuera de Development devuelve 404 con autenticación válida. Se elimina el mapeo alternativo de `/seed` y se unifica la configuración JWT. `GET /stock/{productId}` rechaza IDs vacíos con 400.
+El consumidor delega en `ISaleEventProcessor` para idempotencia y movimientos. Un stock inexistente o insuficiente queda pendiente de recuperación sin confirmar el offset. `POST /seed?sucursal_id=…` requiere JWT, rol ADMIN, sucursal activa del tenant y entorno Development; fuera de Development devuelve 404 con autenticación válida. Se elimina el mapeo alternativo de `/seed` y se unifica la configuración JWT. `GET /stock/{productId}` rechaza IDs vacíos con 400.

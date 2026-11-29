@@ -127,7 +127,16 @@ API_MODE=local npm start     # Tráfico vía Kong (:8000) hacia los servicios de
 | `donpepe` | Minimarket Don Pepe | `cajero@donpepe.cl` (CAJERO), `admin@donpepe.cl` (ADMIN) | `aaaaaaaa-0000-0000-0000-000000000002` | `cccccccc-0000-0000-0000-000000000002` | 8 productos `30000000-…-0001..0008`, códigos `7802000000xx` |
 | `globalmart` | GlobalMart OS (plataforma) | `superadmin@globalmart.cl` (SUPER_ADMIN, alta de minimarkets) | `aaaaaaaa-0000-0000-0000-000000000099` | — | — |
 
-Los IDs de producto y sucursal de Don Pepe son los que usa el seed de stock de MS-4 (S3-103).
+**Inventario MS-4 (S3-103).** En Development, el arranque siembra ambos perfiles de la tabla: stock reproducible de 10–100, mínimo 5 y lotes a 30/90 días. Repetir conserva stock y lotes existentes; no repone ventas consumidas. Se corrige la sucursal Demo a `cccccccc-…-0001`; los registros históricos bajo `bbbbbbbb-…-0001` se conservan, no se migran automáticamente.
+
+Para completar el catálogo actual de un tenant, usar su JWT de ADMIN y una sucursal activa propia:
+```bash
+curl -X POST 'http://localhost:5205/seed?sucursal_id=cccccccc-0000-0000-0000-000000000002' \
+  -H "Authorization: Bearer $TOKEN_ADMIN_DONPEPE"
+```
+MS-4 debe estar en Development y tener `Services:IdentityUrl` / `Services:CatalogUrl` hacia MS-1/MS-3 (por defecto localhost:5124/5203). El endpoint consulta ambos con ese token y no acepta tenant desde el body. Repetir responde 200 sin duplicar; 409 indica conflicto concurrente y permite reintentar. No se agregó alias `/api/seed` ni ruta en Kong.
+
+En Production el seed automático no corre y este endpoint devuelve 404: desplegar la imagen por sí solo no carga datos de demostración. El clúster y su preparación de datos quedan a cargo del scrum master; no se modificaron en S3-103.
 
 > Para el guion completo de demostración del Sprint 2 (sin dispositivos físicos) y límites de hardware, consultar [`docs/pautas/manual-ejecucion-demo-sprint2.md`](../../pautas/manual-ejecucion-demo-sprint2.md).
 
