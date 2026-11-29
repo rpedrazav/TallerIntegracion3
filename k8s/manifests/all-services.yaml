@@ -440,6 +440,30 @@ spec:
             port:
               number: 80
 ---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tax-ingress
+  annotations:
+    external-dns.alpha.kubernetes.io/target: proxy.inf.uct.cl
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - tax-rpedraza.dev.censei.cl
+    secretName: globalmart-dev-tls
+  rules:
+  - host: tax-rpedraza.dev.censei.cl
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: taxcomplianceservice
+            port:
+              number: 80
+---
 apiVersion: v1
 kind: Service
 metadata:
