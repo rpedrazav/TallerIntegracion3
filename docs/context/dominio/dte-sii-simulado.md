@@ -23,6 +23,10 @@ En S3-110, `GET /api/dte/{id}` lee el documento persistido con JWT y filtro por 
 
 La emisión nueva guarda las líneas calculadas en `DetalleItemsJson`: nombre, cantidad, unidad, precio unitario, subtotal, IVA y total. MS-5 envía `peso_kg` si corresponde y MS-2 guarda `kg` conservando la cantidad facturable. Los demás ítems nuevos usan `un`. Los documentos anteriores devuelven `detalleDisponible: false` e `items: null`. Una consulta o repetición idempotente conserva el snapshot. [Evidencia](../../qa/S3-110/reporte.md).
 
+## Libro de boletas (S3-111)
+
+`GET /api/dte?desde=YYYY-MM-DD&hasta=YYYY-MM-DD` exige rol asignado `ADMIN` y `active_role=ADMIN`. Lee las boletas del tenant autenticado por fecha de creación. Los dos días límite se incluyen según la zona IANA configurada en MS-1. Si MS-2 no puede confirmar esa zona, devuelve 503. El listado devuelve `zonaHoraria` e `items` con ID, folio, fecha UTC, total y estado SII. [Evidencia](../../qa/S3-111/reporte.md).
+
 ## Enviar boleta
 
 ```http

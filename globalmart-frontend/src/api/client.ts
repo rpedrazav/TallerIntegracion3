@@ -56,10 +56,19 @@ export interface DteResponse {
   items: DteItem[] | null;
 }
 
+export interface LibroBoletasResponse {
+  zonaHoraria: string;
+  items: Array<Pick<DteResponse, 'id' | 'folio' | 'creadoEn' | 'total' | 'estado'>>;
+}
+
 export const dteApi = {
   async getById(id: string, signal?: AbortSignal): Promise<DteResponse> {
     if (!dte) throw new Error('El servicio de boletas no está configurado.');
     return (await dte.get<DteResponse>(`/dte/${encodeURIComponent(id)}`, { signal })).data;
+  },
+  async listarBoletas(desde: string, hasta: string, signal?: AbortSignal): Promise<LibroBoletasResponse> {
+    if (!dte) throw new Error('El servicio de boletas no está configurado.');
+    return (await dte.get<LibroBoletasResponse>('/dte', { params: { desde, hasta }, signal })).data;
   },
 };
 

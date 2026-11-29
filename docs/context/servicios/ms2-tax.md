@@ -25,6 +25,8 @@ Kong local entrega `POST /api/dte` a MS-2 con JWT. MS-2 usa `Sii:BaseUrl=http://
 
 [IMPLEMENTADO] `GET /api/dte/{id}` recupera el DTE del tenant autenticado. Comparte DTO con POST y lee el emisor de su XML histórico. La migración `AddDetalleItemsDte` agrega `DetalleItemsJson` anulable. Los DTE previos siguen consultables con `items: null`. [Evidencia S3-110](../../qa/S3-110/reporte.md).
 
+[IMPLEMENTADO] `GET /api/dte?desde=&hasta=` lista boletas del tenant para el rol asignado y activo `ADMIN`. Usa `CreadoEn`, la zona horaria de MS-1 y una proyección sin XML ni ítems fiscales. Ordena por fecha y folio descendentes. [Evidencia S3-111](../../qa/S3-111/reporte.md).
+
 ## Estructura del proyecto
 
 ```

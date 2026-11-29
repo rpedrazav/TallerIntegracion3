@@ -223,6 +223,84 @@ public sealed class EmisorFiscalIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LibroBoletas_FiltraTenantTipoYDiasInclusivosEnCambioHorario()
+    {
+        await using var db = new Tax.Data.TaxDbContext(_options);
+        await db.Database.MigrateAsync();
+        Tax.Data.ConfiguracionFiscalSeed.Initialize(db);
+        var configs = await db.ConfiguracionesFiscales.IgnoreQueryFilters().ToDictionaryAsync(c => c.TenantId, c => c.Id);
+
+        void Agregar(Guid tenant, long folio, string utc, string estado, string tipo = "BOLETA") =>
+            db.DocumentosTributarios.Add(new()
+            {
+                TenantId = tenant, ConfiguracionFiscalId = configs[tenant], Numero = folio, VentaId = Guid.NewGuid(),
+                TipoDocumento = tipo, Estado = estado, MontoTotal = folio * 100, CreadoEn = DateTimeOffset.Parse(utc).UtcDateTime,
+            });
+
+        Agregar(Demo, 1, "2026-09-05T03:59:59.999999Z", "ACEPTADO");
+        Agregar(Demo, 2, "2026-09-05T04:00:00Z", "PENDIENTE");
+        Agregar(Demo, 3, "2026-09-06T04:00:00Z", "RECHAZADO");
+        Agregar(Demo, 4, "2026-09-06T04:00:00Z", "PENDIENTE");
+        Agregar(Demo, 5, "2026-09-07T02:59:59.999999Z", "ACEPTADO");
+        Agregar(Demo, 6, "2026-09-07T03:00:00Z", "ACEPTADO");
+        Agregar(Demo, 7, "2026-09-06T12:00:00Z", "ACEPTADO", "FACTURA");
+        Agregar(DonPepe, 8, "2026-09-06T12:00:00Z", "ACEPTADO");
+        await db.SaveChangesAsync();
+
+        using var server = CrearServidor(new SiiStub());
+        using var client = server.CreateClient();
+        const string ruta = "/api/dte?desde=2026-09-05&hasta=2026-09-06";
+        Autenticar(client, Demo, "ADMIN", "ADMIN");
+        using var demo = await client.GetAsync(ruta + $"&tenantId={DonPepe}");
+        Assert.Equal(HttpStatusCode.OK, demo.StatusCode);
+        using var json = JsonDocument.Parse(await demo.Content.ReadAsStringAsync());
+        var rows = json.RootElement.GetProperty("items").EnumerateArray().ToArray();
+        Assert.Equal("America/Santiago", json.RootElement.GetProperty("zonaHoraria").GetString());
+        Assert.Equal(new long[] { 5, 4, 3, 2 }, rows.Select(row => row.GetProperty("folio").GetInt64()));
+        Assert.Equal(new[] { "ACEPTADO", "PENDIENTE", "RECHAZADO", "PENDIENTE" },
+            rows.Select(row => row.GetProperty("estado").GetString()));
+        Assert.All(rows, row => Assert.Equal(new[] { "creadoEn", "estado", "folio", "id", "total" },
+            row.EnumerateObject().Select(property => property.Name).OrderBy(name => name)));
+
+        Autenticar(client, DonPepe, "ADMIN", "ADMIN");
+        var donPepe = await client.GetFromJsonAsync<Tax.Models.LibroBoletasResponse>(ruta);
+        Assert.Equal(8, Assert.Single(donPepe!.Items).Folio);
+
+        Autenticar(client, Demo, "ADMIN", "ADMIN");
+        var domingo = await client.GetFromJsonAsync<Tax.Models.LibroBoletasResponse>("/api/dte?desde=2026-09-06&hasta=2026-09-06");
+        Assert.Equal(new long[] { 5, 4, 3 }, domingo!.Items.Select(d => d.Folio));
+    }
+
+    [Fact]
+    public async Task LibroBoletas_ExigeAdminAsignadoYActivoYValidaFechasYZona()
+    {
+        const string ruta = "/api/dte?desde=2026-09-05&hasta=2026-09-06";
+        using var server = CrearServidor(new SiiStub(), new TenantConfigStub("Zona/Inexistente"));
+        using var client = server.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(ruta)).StatusCode);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", "jwt-invalido");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(ruta)).StatusCode);
+        foreach (var (rol, activo) in new[] { ("CAJERO", "CAJERO"), ("ADMIN", "CAJERO"),
+                     ("SUPER_ADMIN", "SUPER_ADMIN"), ("ADMIN", "SUPER_ADMIN"), ("CAJERO", "ADMIN") })
+        {
+            Autenticar(client, Demo, rol, activo);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(ruta)).StatusCode);
+        }
+        Autenticar(client, Demo, "ADMIN", "ADMIN");
+        foreach (var invalido in new[] { "/api/dte", "/api/dte?desde=2026-09-05",
+                     "/api/dte?desde=05-09-2026&hasta=2026-09-06", "/api/dte?desde=2026-02-30&hasta=2026-09-06",
+                     "/api/dte?desde=2026-09-07&hasta=2026-09-06", "/api/dte?desde=2026-09-05&hasta=9999-12-31" })
+        {
+            using var response = await client.GetAsync(invalido);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("fecha", await response.Content.ReadAsStringAsync());
+        }
+        using var zona = await client.GetAsync(ruta);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, zona.StatusCode);
+        Assert.Contains("zona horaria", await zona.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task MigracionDesdeS3109_ConsultaDteHistoricoSinDetalleInventado()
     {
         await using var db = new Tax.Data.TaxDbContext(_options);
@@ -271,23 +349,26 @@ public sealed class EmisorFiscalIntegrationTests : IAsyncLifetime
         return client.PostAsJsonAsync("/api/dte", new { venta_id = venta, items = new[] { new { precio = 1000, cantidad = 1 } } });
     }
 
-    private static void Autenticar(HttpClient client, Guid tenant)
+    private static void Autenticar(HttpClient client, Guid tenant, string? rol = null, string? activo = null)
     {
+        var claims = new List<Claim> { new("tenant_id", tenant.ToString()) };
+        if (rol is not null) claims.Add(new(ClaimTypes.Role, rol));
+        if (activo is not null) claims.Add(new("active_role", activo));
         var jwt = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
-            claims: new[] { new Claim("tenant_id", tenant.ToString()) },
+            claims: claims,
             expires: DateTime.UtcNow.AddMinutes(5),
             signingCredentials: new SigningCredentials(Key, SecurityAlgorithms.HmacSha256)));
         client.DefaultRequestHeaders.Authorization = new("Bearer", jwt);
     }
 
-    private TestServer CrearServidor(SiiStub sii) => new(new WebHostBuilder()
+    private TestServer CrearServidor(SiiStub sii, TenantConfigStub? config = null) => new(new WebHostBuilder()
         .ConfigureServices(services =>
         {
             services.AddSingleton(_options);
             services.AddScoped<Tax.Data.TaxDbContext>();
             services.AddScoped<Tax.Services.IDteService, Tax.Services.DteService>();
             services.AddSingleton<Tax.Services.ISiiClient>(sii);
-            services.AddSingleton<Tax.Services.ITenantConfigClient>(new TenantConfigStub());
+            services.AddSingleton<Tax.Services.ITenantConfigClient>(config ?? new TenantConfigStub());
             services.AddSingleton<Tax.Services.ITaxCalculatorService, Tax.Services.TaxCalculatorService>();
             services.AddControllers().AddApplicationPart(typeof(Tax.Controllers.DteController).Assembly);
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
@@ -306,10 +387,10 @@ public sealed class EmisorFiscalIntegrationTests : IAsyncLifetime
             app.UseEndpoints(endpoints => endpoints.MapControllers());
         }));
 
-    private sealed class TenantConfigStub : Tax.Services.ITenantConfigClient
+    private sealed class TenantConfigStub(string? zonaHoraria = "America/Santiago") : Tax.Services.ITenantConfigClient
     {
         public Task<Tax.Services.TenantConfigResponse?> GetTenantConfigAsync(Guid tenantId, CancellationToken cancellationToken) =>
-            Task.FromResult<Tax.Services.TenantConfigResponse?>(new() { TenantId = tenantId, PorcentajeIva = 19, Moneda = "CLP" });
+            Task.FromResult<Tax.Services.TenantConfigResponse?>(new() { TenantId = tenantId, PorcentajeIva = 19, Moneda = "CLP", ZonaHoraria = zonaHoraria });
     }
 
     private sealed class SiiStub : Tax.Services.ISiiClient

@@ -17,6 +17,46 @@ public sealed class DteService(
     public Task<DocumentoTributario?> ObtenerAsync(Guid id, CancellationToken cancellationToken) =>
         context.DocumentosTributarios.AsNoTracking().SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
 
+    public async Task<LibroBoletasResponse?> ListarBoletasAsync(
+        Guid tenantId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
+    {
+        TenantConfigResponse? config;
+        try
+        {
+            config = await tenantConfigClient.GetTenantConfigAsync(tenantId, cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
+            ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogWarning(ex, "No se pudo consultar la zona horaria del tenant {TenantId}", tenantId);
+            return null;
+        }
+
+        var zonaHoraria = config?.ZonaHoraria;
+        if (string.IsNullOrWhiteSpace(zonaHoraria) || !TimeZoneInfo.TryFindSystemTimeZoneById(zonaHoraria, out var zona))
+            return null;
+
+        var inicioUtc = InicioDiaUtc(desde, zona);
+        var finUtc = InicioDiaUtc(hasta.AddDays(1), zona);
+        var boletas = await context.DocumentosTributarios.AsNoTracking()
+            .Where(d => d.TipoDocumento == "BOLETA" && d.CreadoEn >= inicioUtc && d.CreadoEn < finUtc)
+            .OrderByDescending(d => d.CreadoEn).ThenByDescending(d => d.Numero)
+            .Select(d => new BoletaResumen(d.Id, d.Numero, d.CreadoEn, d.MontoTotal, d.Estado))
+            .ToListAsync(cancellationToken);
+        return new LibroBoletasResponse(zonaHoraria, boletas);
+    }
+
+    private static DateTime InicioDiaUtc(DateOnly fecha, TimeZoneInfo zona)
+    {
+        var local = fecha.ToDateTime(TimeOnly.MinValue);
+        // Si el reloj salta la medianoche, el día empieza en el primer instante válido.
+        while (zona.IsInvalidTime(local))
+            local = local.AddMinutes(1);
+        if (zona.IsAmbiguousTime(local))
+            return new DateTimeOffset(local, zona.GetAmbiguousTimeOffsets(local).Max()).UtcDateTime;
+        return TimeZoneInfo.ConvertTimeToUtc(local, zona);
+    }
+
     public async Task<DocumentoTributario> EmitirAsync(
         CrearComprobanteRequest request,
         Guid tenantId,

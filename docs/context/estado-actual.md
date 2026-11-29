@@ -13,6 +13,10 @@ reglas: []
 ---
 # Estado Real de Implementación — GlobalMart OS
 
+## S3-111 — Libro de boletas en Admin (2026-11-29)
+
+[IMPLEMENTADO] `/admin/boletas` lista las boletas del tenant del ADMIN activo con folio, fecha local, total CLP y estado SII. Los filtros incluyen ambos días según la zona IANA del tenant. Kong local publica el GET del listado separado de emisión y detalle. Publicación remota [NO VERIFICADO]. [Evidencia](../qa/S3-111/reporte.md).
+
 ## S3-110 — Boleta electrónica en POS y reimpresión (2026-11-29)
 
 [IMPLEMENTADO] El POS muestra y reimprime el DTE persistido mediante `GET /api/dte/{id}` con JWT. El snapshot de nuevas emisiones conserva líneas, unidades y montos. Los DTE históricos sin snapshot muestran su limitación y un fallo de consulta conserva el cobro confirmado. El listado por fecha y el historial de turnos cerrados quedan fuera de S3-110. Despliegue remoto [NO VERIFICADO]. [Evidencia](../qa/S3-110/reporte.md).

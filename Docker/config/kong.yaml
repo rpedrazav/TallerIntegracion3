@@ -147,6 +147,15 @@ services:
         plugins:
           - name: jwt
 
+      - name: dte-list-route
+        paths:
+          - '~/api/dte$'
+        strip_path: false
+        methods:
+          - GET
+        plugins:
+          - name: jwt
+
   # --------------------------------------------------------------------------
   # MS-3: Catalog & Pricing Service (Host :5203)
   # --------------------------------------------------------------------------

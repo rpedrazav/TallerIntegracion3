@@ -173,6 +173,10 @@ La búsqueda del POS consulta `GET /products/search` por nombre o código parcia
 
 `/admin/minimarkets`, solo para `SUPER_ADMIN`: tabla de minimarkets (nombre, código, estado, fecha) y formulario de alta (nombre, código de acceso, correo y contraseña inicial del ADMIN). Flujo: botón «Crear minimarket» → `crear` → `tenantsApi.create` (`api/client.ts`, cliente MS-1 protegido) → Kong `/api/tenants` → `TenantConfigController.Crear` → `TenantRepository.CreateWithAdminAsync` → `TenantDbContext`. Muestra el 400/403/409 de MS-1. Tras el login, `rutaInicial` (`utils/adminAccess.ts`) lleva a SUPER_ADMIN a esta pantalla y `AdminLayout` le muestra solo el enlace «Minimarkets» (sin «Ir al punto de venta»); un ADMIN no ve la opción. Pruebas: `e2e/minimarkets.spec.ts` (3 casos) y `tests/admin-access.test.cjs`. Verificado además por HTTP a través de Kong local: alta 201, login inmediato del nuevo ADMIN, 403 para ADMIN y 401 sin JWT.
 
+## AdminBoletas.tsx — S3-111 [IMPLEMENTADO]
+
+`/admin/boletas` permite a un ADMIN activo consultar por dos fechas inclusivas y muestra folio, fecha en la zona del tenant, total CLP y estado SII. Conserva las fechas al reintentar. En local usa Kong y en remoto comparte `DTE_API_BASE_URL` con el detalle del POS. [Evidencia](../../qa/S3-111/reporte.md).
+
 ## Admin.tsx [PARCIAL]
 
 Ruta `/admin`. Panel de administración con pestañas ("Usuarios" y "Configuración del Tenant"):
@@ -281,3 +285,4 @@ Pantallas no implementadas (Sprints posteriores):
 ## Integración de ramas — 2026-11-01
 
 El borrador POS se persiste con clave `pos_cart:<tenant_id>:<sub>` solo con claims de tenant y usuario. Al cambiar sesión se carga la clave propia; no se reutiliza la clave global antigua. La recuperación de ventas sigue pasando por MS-5.
+

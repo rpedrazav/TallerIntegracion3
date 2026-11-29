@@ -1,13 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTenantStore } from '../store/useTenantStore';
 
 export default function AdminDashboard() {
+  const esSuperAdmin = useTenantStore(state => state.esSuperAdmin);
   const sections = [
     ['/admin/usuarios', 'Usuarios', 'Crear, editar y desactivar cuentas del tenant.'],
     ['/admin/roles', 'Roles', 'Asignar funciones a usuarios activos.'],
     ['/admin/inventario', 'Inventario', 'Consultar existencias por producto y sucursal.'],
     ['/admin/sucursales', 'Sucursales', 'Crear y consultar sucursales del tenant.'],
     ['/admin/productos', 'Productos', 'Mantener el catálogo y precios.'],
+    ...(esSuperAdmin ? [] : [['/admin/boletas', 'Boletas', 'Consultar boletas electrónicas por fecha.']]),
     ['/admin/configuracion', 'Configuración del tenant', 'Gestionar datos regionales y fiscales.'],
     ['/ventas-turno', 'Ventas del turno', 'Consultar y anular ventas de turnos abiertos.'],
   ];

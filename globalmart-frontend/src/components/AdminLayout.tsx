@@ -12,6 +12,7 @@ const linksTienda: readonly Enlace[] = [
   ['/admin/inventario', 'Inventario'],
   ['/admin/sucursales', 'Sucursales'],
   ['/admin/productos', 'Productos'],
+  ['/admin/boletas', 'Boletas'],
   ['/admin/configuracion', 'Tenant'],
 ];
 
