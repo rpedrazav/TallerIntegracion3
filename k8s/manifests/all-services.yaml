@@ -67,9 +67,11 @@ spec:
     spec:
       containers:
       - name: tenantidentityservice
-        image: rpedrazav/tenantidentityservice:s2-20261125-40379da
+        image: rpedrazav/tenantidentityservice:s2-20261129-9e9d683
         imagePullPolicy: Always
         env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: "Development"
         - name: ConnectionStrings__DefaultConnection
           value: "Host=postgres-tenantidentityservice;Database=tenant_db;Username=postgres;Password=postgres"
         - name: ASPNETCORE_HTTP_PORTS
@@ -153,9 +155,11 @@ spec:
     spec:
       containers:
       - name: taxcomplianceservice
-        image: rpedrazav/taxcomplianceservice:s2-20261125-40379da
+        image: rpedrazav/taxcomplianceservice:s2-20261129-9e9d683
         imagePullPolicy: Always
         env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: "Development"
         - name: ConnectionStrings__DefaultConnection
           value: "Host=postgres-taxcomplianceservice;Database=tax_db;Username=postgres;Password=postgres"
         - name: Services__TenantIdentityService__BaseUrl
@@ -172,7 +176,7 @@ spec:
             memory: "64Mi"
           limits:
             cpu: "200m"
-            memory: "256Mi"
+            memory: "192Mi"
       - name: sii-simulator
         image: node:20-alpine
         command: ["node", "/app/server.js"]
@@ -268,9 +272,11 @@ spec:
     spec:
       containers:
       - name: catalogpricingservice
-        image: rpedrazav/catalogpricingservice:s2-20261125-40379da
+        image: rpedrazav/catalogpricingservice:s2-20261129-9e9d683
         imagePullPolicy: Always
         env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: "Development"
         - name: ConnectionStrings__DefaultConnection
           value: "Host=postgres-catalogpricingservice;Database=catalog_db;Username=postgres;Password=postgres"
         - name: ASPNETCORE_HTTP_PORTS
@@ -354,9 +360,11 @@ spec:
     spec:
       containers:
       - name: poscartservice
-        image: rpedrazav/poscartservice:s2-20261125-40379da
+        image: rpedrazav/poscartservice:s2-20261129-9e9d683
         imagePullPolicy: Always
         env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: "Development"
         - name: ConnectionStrings__DefaultConnection
           value: "Host=postgres-poscartservice;Database=pos_db;Username=postgres;Password=postgres"
         - name: Services__CatalogPricingService__BaseUrl
@@ -367,8 +375,14 @@ spec:
           value: "http://tenantidentityservice"
         - name: PasarelaPago__BaseUrl
           value: "http://127.0.0.1:5050"
+        - name: Kafka__Enabled
+          value: "false"
         - name: Kafka__MessageTimeoutMs
           value: "500"
+        - name: InventoryDelivery__BaseUrl
+          value: "http://warehouseinventoryservice"
+        - name: InventoryDelivery__ServiceKey
+          value: "globalmart-internal-inventory-key-s3-101"
         - name: ASPNETCORE_HTTP_PORTS
           value: "8080"
         ports:
