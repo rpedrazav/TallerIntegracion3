@@ -5,7 +5,7 @@ titulo: Kong API Gateway — Configuración y Rutas
 estado: implementado
 fuentes: [Docker/config/kong.yaml, Docker/docker-compose.yml, scripts/smoke-test.sh]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-24
+ultima_revision: 2026-11-29
 depende_de: [ms1-identity, ms2-tax, ms3-catalog, ms4-inventory, ms5-pos]
 publica: []
 consume: []
@@ -37,6 +37,7 @@ El plugin `jwt` de Kong valida el token antes de llegar al microservicio: busca 
 | `tenant-identity-service` | `http://host.docker.internal:5124` | `/api/sucursales` | `GET, POST, PUT, DELETE, OPTIONS` | ✅ Sí |
 | `tenant-identity-service` | `http://host.docker.internal:5124` | `/api/roles` | `GET, POST, PUT, DELETE, OPTIONS` | ✅ Sí |
 | `tax-compliance-service` | `http://host.docker.internal:5239` | `/api/tax`, `/api/comprobantes` | `GET, POST, OPTIONS` | ✅ Sí |
+| `tax-compliance-service` | `http://host.docker.internal:5239` | `/api/dte` | `POST, OPTIONS` | ✅ Sí |
 | `catalog-pricing-service` | `http://host.docker.internal:5203` | `/api/catalog`, `/api/precios`, `/api/categorias`, `/seed` | `GET, POST, PUT, DELETE, OPTIONS` | ✅ Sí |
 | `warehouse-inventory-service` | `http://host.docker.internal:5205` | `/api/stock` | `GET, POST, PUT, DELETE, OPTIONS` | ✅ Sí |
 | `pos-cart-service` | `http://host.docker.internal:5000` | `/api/turnos` | `GET, POST, PUT, DELETE, OPTIONS` | ✅ Sí |

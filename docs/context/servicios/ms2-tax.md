@@ -21,6 +21,8 @@ reglas: [RN-03, RF-05, RF-08, TC-01]
 
 `POST /api/dte` valida el RUT de la configuración activa por módulo 11 y devuelve 400 antes de emitir si es inválido o falta. Cada nueva boleta guarda el emisor del tenant del JWT en el XML. El acceso idempotente por venta conserva el documento existente. [Contrato](../dominio/dte-sii-simulado.md) · [Evidencia](../../qa/S3-109/reporte.md).
 
+Kong local entrega `POST /api/dte` a MS-2 con JWT. MS-2 usa `Sii:BaseUrl=http://localhost:5050` para llegar al contenedor del simulador mediante el puerto publicado por Compose. `Sii__BaseUrl` permite sobrescribir la URL. [Evidencia S3-112](../../qa/S3-112/reporte.md).
+
 ## Estructura del proyecto
 
 ```

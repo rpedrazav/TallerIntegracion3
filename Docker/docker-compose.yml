@@ -326,6 +326,7 @@ services:
       - ./simulator:/app:ro
     command: [ "node", "server.js" ]
     ports:
+      # MS-2 en el host usa Sii:BaseUrl; 5050 coincide con su configuración por defecto.
       - "${SIMULATOR_PORT:-5050}:5050"
     environment:
       - PORT=5050
