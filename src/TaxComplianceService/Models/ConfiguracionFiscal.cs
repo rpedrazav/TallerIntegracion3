@@ -38,6 +38,11 @@ public class ConfiguracionFiscal
 
     public bool Activa { get; set; } = true;
 
+    public string? RutEmisor { get; set; }
+    public string? RazonSocial { get; set; }
+    public string? Giro { get; set; }
+    public string? DireccionFiscal { get; set; }
+
     public DateTime CreadaEn { get; set; } = DateTime.UtcNow;
 
     // Relaciones de navegación

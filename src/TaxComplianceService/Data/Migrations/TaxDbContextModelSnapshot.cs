@@ -85,6 +85,22 @@ namespace TaxComplianceService.Data.Migrations
                     b.Property<long>("FolioMaximo")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("DireccionFiscal")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("Giro")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("RazonSocial")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("RutEmisor")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<string>("PaisEntidadFiscal")
                         .IsRequired()
                         .HasMaxLength(2)

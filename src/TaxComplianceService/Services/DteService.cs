@@ -25,6 +25,9 @@ public sealed class DteService(
         var configuracion = await context.ConfiguracionesFiscales
             .FirstOrDefaultAsync(c => c.Activa && (c.TipoDocumento == "BOLETA" || c.TipoDocumento == "39"), cancellationToken)
             ?? throw new InvalidOperationException("El tenant no tiene una configuración fiscal activa para boleta.");
+        if (!RutEmisorValido(configuracion.RutEmisor))
+            throw new ArgumentException("El RUT del emisor fiscal no es válido.");
+
         var tenantConfig = await tenantConfigClient.GetTenantConfigAsync(tenantId, cancellationToken)
             ?? throw new TenantConfigNotFoundException(tenantId);
         var montos = taxCalculator.Calculate(request.Items, tenantConfig.PorcentajeIva, tenantConfig.Moneda);
@@ -42,7 +45,7 @@ public sealed class DteService(
             VentaId = request.VentaId,
             MontoTotal = montos.TotalRedondeado,
             MontoImpuesto = montos.IvaRedondeado,
-            ContenidoXml = CrearXml(tenantId, request.VentaId, folio, montos)
+            ContenidoXml = CrearXml(configuracion, request.VentaId, folio, montos)
         };
         context.DocumentosTributarios.Add(documento);
         await context.SaveChangesAsync(cancellationToken);
@@ -76,12 +79,36 @@ public sealed class DteService(
         return documento;
     }
 
-    private static string CrearXml(Guid tenantId, Guid ventaId, long folio, TaxBreakdown montos) =>
+    private static bool RutEmisorValido(string? rut)
+    {
+        var compacto = rut?.Trim().Replace(".", "").Replace("-", "").ToUpperInvariant();
+        if (compacto is null || compacto.Length is < 2 or > 9)
+            return false;
+
+        var suma = 0;
+        var factor = 2;
+        for (var i = compacto.Length - 2; i >= 0; i--)
+        {
+            if (compacto[i] is < '0' or > '9') return false;
+            suma += (compacto[i] - '0') * factor;
+            factor = factor == 7 ? 2 : factor + 1;
+        }
+
+        var verificador = 11 - suma % 11;
+        return suma > 0 && compacto[^1] == (verificador switch { 11 => '0', 10 => 'K', _ => (char)('0' + verificador) });
+    }
+
+    private static string CrearXml(ConfiguracionFiscal emisor, Guid ventaId, long folio, TaxBreakdown montos) =>
         new XElement("DTE",
             new XAttribute("tipo", 39),
             new XAttribute("folio", folio),
-            new XElement("TenantId", tenantId),
+            new XElement("TenantId", emisor.TenantId),
             new XElement("VentaId", ventaId),
+            new XElement("Emisor",
+                new XElement("RutEmisor", emisor.RutEmisor),
+                new XElement("RazonSocial", emisor.RazonSocial),
+                new XElement("Giro", emisor.Giro),
+                new XElement("DireccionFiscal", emisor.DireccionFiscal)),
             new XElement("MontoNeto", montos.SubtotalRedondeado),
             new XElement("IVA", montos.IvaRedondeado),
             new XElement("Total", montos.TotalRedondeado)).ToString(SaveOptions.DisableFormatting);

@@ -5,7 +5,7 @@ titulo: MS-2 · Tax & Compliance Service
 estado: parcial
 fuentes: [src/TaxComplianceService/, src/POSCartService/Services/TaxClient.cs]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-24
+ultima_revision: 2026-11-29
 depende_de: [ms1-identity]
 publica: []
 consume: []
@@ -13,7 +13,13 @@ reglas: [RN-03, RF-05, RF-08, TC-01]
 ---
 # MS-2 · Tax & Compliance Service
 
-> Calcula impuestos (IVA) para ventas del POS. Diseñado para emitir DTEs electrónicos (boletas/facturas) con entidades fiscales por país. Solo el cálculo de IVA está implementado; todo lo fiscal (DTE, folios, SII/AFIP) es PLANIFICADO.
+> Calcula impuestos (IVA) para ventas del POS y emite boleta tipo 39 mediante `POST /api/dte` con SII simulado. La emisión fiscal real queda fuera de alcance.
+
+## S3-109 — Emisor fiscal por tenant
+
+[IMPLEMENTADO] La migración `AddDatosFiscalesEmisor` agrega cuatro columnas anulables a `ConfiguracionFiscal`. En Development, MS-2 aplica el seed de `demo` y `donpepe` después de migrar. El seed inserta `BOLETA` activa cuando aún no existe una fila `BOLETA` o `39` para ese tenant. Preserva las configuraciones anteriores, sus folios y las secuencias. Las filas históricas sin RUT válido requieren completar sus datos antes de emitir nuevas boletas.
+
+`POST /api/dte` valida el RUT de la configuración activa por módulo 11 y devuelve 400 antes de emitir si es inválido o falta. Cada nueva boleta guarda el emisor del tenant del JWT en el XML. El acceso idempotente por venta conserva el documento existente. [Contrato](../dominio/dte-sii-simulado.md) · [Evidencia](../../qa/S3-109/reporte.md).
 
 ## Estructura del proyecto
 

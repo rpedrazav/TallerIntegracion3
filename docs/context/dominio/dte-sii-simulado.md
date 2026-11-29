@@ -5,7 +5,7 @@ titulo: Contrato de boleta electrónica con SII simulado
 estado: definido
 fuentes: [tareas/tareas_semana12_youtrack.csv, src/TaxComplianceService/Models/DocumentoTributario.cs, Docker/simulator/server.js]
 verificado_contra_codigo: true
-ultima_revision: 2026-11-28
+ultima_revision: 2026-11-29
 depende_de: [ms2-tax]
 publica: []
 consume: []
@@ -15,7 +15,9 @@ reglas: [RN-01, RN-03, RN-07, TC-06, TC-07, TC-08, TC-09]
 
 MS-2 es la única autoridad que crea el DTE tipo 39, calcula sus montos y obtiene el tenant del JWT. El simulador representa exclusivamente al servicio externo SII: no recibe JWT, no calcula impuestos y no acepta montos desde el frontend.
 
-No se usan certificados ni CAF reales. `xml` es una representación académica simplificada, sin firma legal, que posteriormente puede incluir los datos fiscales del emisor sin cambiar este contrato.
+No se usan certificados ni CAF reales. `xml` es una representación académica simplificada, sin firma legal. Desde S3-109 incluye `Emisor` con `RutEmisor`, `RazonSocial`, `Giro` y `DireccionFiscal` de la configuración fiscal activa del tenant autenticado.
+
+En `POST /api/dte`, MS-2 valida el dígito verificador del RUT emisor con módulo 11 antes de reservar folio, persistir o enviar al simulador. Un RUT ausente o inválido devuelve HTTP 400 mediante el manejo de errores existente. Una venta que ya tiene DTE conserva y devuelve el documento previo. El JSON enviado al simulador mantiene su estructura y solo cambia el contenido del XML de las boletas nuevas.
 
 ## Enviar boleta
 

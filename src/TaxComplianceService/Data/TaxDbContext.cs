@@ -36,6 +36,10 @@ public class TaxDbContext : DbContext
             e.Property(c => c.Prefijo).HasMaxLength(10).HasDefaultValue(string.Empty);
             e.Property(c => c.PorcentajeImpuesto).HasPrecision(5, 2);
             e.Property(c => c.PaisEntidadFiscal).IsRequired().HasMaxLength(2);
+            e.Property(c => c.RutEmisor).HasMaxLength(16);
+            e.Property(c => c.RazonSocial).HasMaxLength(200);
+            e.Property(c => c.Giro).HasMaxLength(200);
+            e.Property(c => c.DireccionFiscal).HasMaxLength(250);
 
             // FILTRO GLOBAL MULTI-TENANT
             e.HasQueryFilter(c => c.TenantId == CurrentTenantId);

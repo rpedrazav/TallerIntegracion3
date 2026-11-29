@@ -170,6 +170,7 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<TaxDbContext>();
     db.Database.Migrate();
+    ConfiguracionFiscalSeed.Initialize(db);
 }
 
 app.Run();
