@@ -58,7 +58,9 @@ function readDteApiBaseUrl(): string | undefined {
   }
 }
 
-export const DTE_API_BASE_URL = API_MODE === 'local' ? API_URLS.pos : readDteApiBaseUrl();
+export const DTE_API_BASE_URL = API_MODE === 'local'
+  ? API_URLS.pos
+  : (readDteApiBaseUrl() ?? 'https://tax-rpedraza.dev.censei.cl/api');
 
 export function buildServiceUrl(service: keyof ServiceUrls, path: string): string {
   const cleanPath = path.trim();

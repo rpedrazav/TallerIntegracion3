@@ -1,7 +1,7 @@
 {
   "name": "globalmart-frontend",
-  "productName": "GlobalMartOS",
-  "version": "1.0.0",
+  "productName": "GlobalMart",
+  "version": "3.0.0",
   "description": "GlobalMart OS — Punto de Venta y Administración",
   "main": ".webpack/main",
   "private": true,

@@ -3,6 +3,7 @@ import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTenantStore } from '../store/useTenantStore';
 import { canAccessAdmin } from '../utils/adminAccess';
+import logoHorizontal from '../../assets/logo-horizontal.png';
 
 export default function AppLayout() {
   const { logout, token, loading } = useAuth();
@@ -32,9 +33,13 @@ export default function AppLayout() {
         boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
-          <span style={{ fontSize: '1.5rem', fontWeight: 800, letterSpacing: '1px' }}>
-            GLOBALMART
-          </span>
+          <Link to="/pos" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} aria-label="GLOBALMART">
+            <img
+              src={logoHorizontal}
+              alt="GLOBALMART"
+              style={{ height: '38px', width: 'auto', borderRadius: '6px', display: 'block' }}
+            />
+          </Link>
           <div style={{ display: 'flex', gap: '1.5rem' }}>
             <Link to="/pos" style={{ color: 'var(--color-on-primary)', textDecoration: 'none', fontWeight: 500, opacity: 0.9, transition: 'opacity 0.2s' }} onMouseOver={(e) => e.currentTarget.style.opacity = '1'} onMouseOut={(e) => e.currentTarget.style.opacity = '0.9'}>Punto de Venta</Link>
             <Link to="/abrir-turno" style={{ color: 'var(--color-on-primary)', textDecoration: 'none', fontWeight: 500, opacity: 0.9, transition: 'opacity 0.2s' }} onMouseOver={(e) => e.currentTarget.style.opacity = '1'} onMouseOut={(e) => e.currentTarget.style.opacity = '0.9'}>Abrir Turno</Link>

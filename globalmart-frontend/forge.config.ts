@@ -1,4 +1,5 @@
-﻿import type { ForgeConfig } from '@electron-forge/shared-types';
+﻿import path from 'path';
+import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
 import { MakerDeb } from '@electron-forge/maker-deb';
@@ -11,20 +12,24 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses';
 import { mainConfig } from './webpack.main.config';
 import { rendererConfig } from './webpack.renderer.config';
 
+const iconIcoPath = path.resolve(__dirname, 'assets', 'icon.ico');
+
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    name: 'GlobalMartOS',
-    executableName: 'GlobalMartOS',
+    name: 'GlobalMart',
+    executableName: 'GlobalMart',
+    icon: path.resolve(__dirname, 'assets', 'icon'),
   },
   rebuildConfig: {},
   makers: [
     new MakerSquirrel({
-      name: 'GlobalMartOS',
+      name: 'GlobalMart',
       authors: 'Equipo GlobalMart OS',
-      description: 'GlobalMart OS — Punto de Venta y Administración',
-      exe: 'GlobalMartOS.exe',
-      setupExe: 'GlobalMartOS-Setup.exe',
+      description: 'GlobalMart — Punto de Venta y Administración',
+      exe: 'GlobalMart.exe',
+      setupExe: 'GlobalMart-Setup.exe',
+      setupIcon: iconIcoPath,
     }),
     new MakerZIP({}, ['darwin']),
     new MakerRpm({}),
@@ -36,7 +41,7 @@ const config: ForgeConfig = {
       mainConfig,
       loggerPort: 9005,
       port: 3005,
-      devContentSecurityPolicy: "default-src 'self' 'unsafe-inline' data:; script-src 'self' 'unsafe-eval' 'unsafe-inline' data:; connect-src 'self' http://localhost:* http://127.0.0.1:* https://auth-rpedraza.dev.censei.cl https://catalog-rpedraza.dev.censei.cl https://pos-rpedraza.dev.censei.cl https://inventory-rpedraza.dev.censei.cl ws://localhost:*;",
+      devContentSecurityPolicy: "default-src 'self' 'unsafe-inline' data:; script-src 'self' 'unsafe-eval' 'unsafe-inline' data:; connect-src 'self' http://localhost:* http://127.0.0.1:* https://auth-rpedraza.dev.censei.cl https://catalog-rpedraza.dev.censei.cl https://pos-rpedraza.dev.censei.cl https://inventory-rpedraza.dev.censei.cl https://tax-rpedraza.dev.censei.cl ws://localhost:*;",
       renderer: {
         config: rendererConfig,
         entryPoints: [

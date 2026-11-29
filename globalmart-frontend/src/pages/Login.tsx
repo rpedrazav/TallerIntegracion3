@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AxiosError } from 'axios';
 import { identityApi } from '../api/client';
 import { rutaInicial } from '../utils/adminAccess';
+import logoStacked from '../../assets/logo-stacked.png';
 
 const labelStyle: React.CSSProperties = { display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-ink)' };
 
@@ -83,7 +84,14 @@ export default function Login() {
   return (
     <div style={{ display: 'flex', height: '100vh', justifyContent: 'center', alignItems: 'center', backgroundColor: 'var(--color-bg)' }}>
       <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: '12px', boxShadow: '0 4px 16px rgba(0,0,0,0.08)', width: '380px', border: '1px solid var(--color-line)' }}>
-        <h1 style={{ textAlign: 'center', color: 'var(--color-primary)', marginBottom: '0.5rem', fontSize: '1.5rem', fontWeight: 700 }}>GlobalMart OS</h1>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
+          <img
+            src={logoStacked}
+            alt="GlobalMart — A Global Solution"
+            style={{ width: '132px', height: 'auto', borderRadius: '12px', display: 'block' }}
+          />
+        </div>
+        <h1 style={{ textAlign: 'center', color: 'var(--color-primary)', marginBottom: '0.35rem', fontSize: '1.35rem', fontWeight: 700 }}>GlobalMart OS</h1>
         <p style={{ textAlign: 'center', color: 'var(--color-ink-soft)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>Inicia Sesión</p>
 
         {/* TI3-471: Banner de error con icono */}
