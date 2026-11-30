@@ -91,7 +91,8 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("ElectronApp", policy =>
     {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173")
+        // El .exe carga desde file:// (Origin: null); igual que MS-1, MS-3, MS-4 y MS-5. El JWT protege los datos.
+        policy.AllowAnyOrigin()
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
