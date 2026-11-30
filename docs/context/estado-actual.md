@@ -13,6 +13,10 @@ reglas: []
 ---
 # Estado Real de Implementación — GlobalMart OS
 
+## S3-123 — Configuración del tenant y DTE en modo remoto (2026-11-29)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] Antes, abrir Admin → Tenant dejaba la app en blanco: `TenantConfig` ponía en el store un token null que todavía no había cargado y `AdminRoute` dejaba de renderizar. Ahora solo lee el store. En modo remoto, `DTE_API_BASE_URL` vacío no caía al Ingress de MS-2 y la boleta y el Libro de boletas nunca consultaban. Ahora usa `https://tax-rpedraza.dev.censei.cl/api`. TypeScript y E2E `admin-flows` + `tenant-config` 23/23. En Electron contra el clúster, Tenant carga y la consulta DTE sale, pero MS-2 la rechaza por CORS (`WithOrigins` sin el origen de Electron, D2 de [S3-117](../qa/S3-117/reporte.md)). Boleta en el .exe [NO VERIFICADO] hasta corregir y redesplegar MS-2.
+
 ## S3-111 — Libro de boletas en Admin (2026-11-29)
 
 [IMPLEMENTADO] `/admin/boletas` lista las boletas del tenant del ADMIN activo con folio, fecha local, total CLP y estado SII. Los filtros incluyen ambos días según la zona IANA del tenant. Kong local publica el GET del listado separado de emisión y detalle. Publicación remota [NO VERIFICADO]. [Evidencia](../qa/S3-111/reporte.md).

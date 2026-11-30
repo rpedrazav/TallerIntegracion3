@@ -439,7 +439,7 @@ export default function Admin() {
         </>
       )}
 
-      {tabActiva === 'configuracion' && <TenantConfig token={token} />}
+      {tabActiva === 'configuracion' && <TenantConfig />}
     </div>
   );
 }

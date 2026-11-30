@@ -9,7 +9,8 @@ webpack({ mode: 'development', entry: path.join(__dirname, 'renderer.tsx'),
   resolve: { extensions: ['.tsx', '.ts', '.js'] },
   module: { rules: [
     { test: /\.tsx?$/, exclude: /node_modules/, use: { loader: 'ts-loader', options: { transpileOnly: true } } },
-    { test: /\.css$/, use: ['style-loader', 'css-loader'] }
+    { test: /\.css$/, use: ['style-loader', 'css-loader'] },
+    { test: /\.(png|ico|svg)$/i, type: 'asset/inline' }
   ] }
 }, (error, stats) => {
   if (error || stats.hasErrors()) { console.error(error || stats.toString()); process.exit(1); }

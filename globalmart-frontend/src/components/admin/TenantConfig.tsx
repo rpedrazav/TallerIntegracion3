@@ -27,10 +27,6 @@ const configSchema = z.object({
 type TenantConfigFormInput = z.input<typeof configSchema>;
 type TenantConfigFormData = z.output<typeof configSchema>;
 
-interface TenantConfigProps {
-  token: string | null;
-}
-
 const inputStyle: React.CSSProperties = {
   width: '100%',
   padding: '0.6rem 0.8rem',
@@ -62,12 +58,9 @@ const errorStyle: React.CSSProperties = {
   display: 'block',
 };
 
-export default function TenantConfig({ token: tokenProp }: TenantConfigProps) {
-  const { setToken, tenantId, esAdmin, token } = useTenantStore();
-
-  useEffect(() => {
-    setToken(tokenProp);
-  }, [tokenProp, setToken]);
+// El token y el tenant los deja en el store AdminRoute; aquí solo se leen.
+export default function TenantConfig() {
+  const { tenantId, esAdmin, token } = useTenantStore();
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string>('');

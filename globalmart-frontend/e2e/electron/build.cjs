@@ -7,6 +7,7 @@ const output = path.join(root, '.webpack/electron-e2e');
 const rules = [
   { test: /\.tsx?$/, exclude: /node_modules/, use: { loader: 'ts-loader', options: { transpileOnly: true } } },
   { test: /\.css$/, use: ['style-loader', 'css-loader'] },
+  { test: /\.(png|ico|svg)$/i, type: 'asset/inline' },
 ];
 const config = (name, target, entry, plugins = []) => ({
   mode: 'development', context: root, target, entry: path.join(root, entry),
