@@ -69,13 +69,13 @@ desplegados MS-1 → MS-5 queda [NO VERIFICADA]. La URL se toma de `Services:Ide
 | POST | `/api/turnos/cerrar` | JWT | [IMPLEMENTADO] |
 | POST | `/api/turnos/cuadre` | JWT | [IMPLEMENTADO — suma efectivo neto (Monto − Vuelto) de pagos EFECTIVO de ventas COMPLETADAS, sin fondo inicial (S2-112); excluye ventas anuladas (S3-042); retorna efectivo_esperado, monto_declarado, diferencia] |
 | POST | `/api/ventas` | JWT | [IMPLEMENTADO — Contrato fijado S2-001] |
-| POST | `/api/ventas/{id}/items` | JWT | [IMPLEMENTADO] |
-| PUT | `/api/ventas/{id}/items/{itemId}` | JWT | [IMPLEMENTADO] |
-| DELETE | `/api/ventas/{id}/items/{itemId}` | JWT | [IMPLEMENTADO] |
-| GET | `/api/ventas/{id}` | JWT | [IMPLEMENTADO] |
-| GET | `/api/ventas/turno/{turnoId}` | JWT | [IMPLEMENTADO] |
+| POST | `/api/ventas/{id}/items` | JWT | [IMPLEMENTADO — solo el cajero dueño desde su turno abierto; si no, 404] |
+| PUT | `/api/ventas/{id}/items/{itemId}` | JWT | [IMPLEMENTADO — solo el cajero dueño desde su turno abierto; si no, 404] |
+| DELETE | `/api/ventas/{id}/items/{itemId}` | JWT | [IMPLEMENTADO — solo el cajero dueño desde su turno abierto; si no, 404] |
+| GET | `/api/ventas/{id}` | JWT | [IMPLEMENTADO — cajero dueño o ADMIN del tenant; otro cajero recibe 404] |
+| GET | `/api/ventas/turno/{turnoId}` | JWT | [IMPLEMENTADO — cajero dueño del turno o ADMIN; otro cajero recibe lista vacía] |
 | PATCH | `/api/ventas/{id}/metodo-pago` | JWT | [IMPLEMENTADO — cambia método entre EFECTIVO y TARJETA en venta PENDIENTE] |
-| POST | `/api/ventas/{id}/cobrar` | JWT | [IMPLEMENTADO — valida monto_recibido ≥ total, calcula vuelto y persiste venta, pago y sale.completed pendiente en una transacción] |
+| POST | `/api/ventas/{id}/cobrar` | JWT | [IMPLEMENTADO — solo el cajero dueño desde su turno abierto (404 si no); valida monto_recibido ≥ total, calcula vuelto y persiste venta, pago y sale.completed pendiente en una transacción] |
 | POST | `/api/ventas/{id}/cobrar-tarjeta` | JWT | [IMPLEMENTADO — reserva previa, aprobación/rechazo/timeout y bloqueo de repetición; S2-035] |
 | GET | `/api/ventas/{id}/intento-tarjeta` | JWT | [IMPLEMENTADO — consulta y reconcilia intento pendiente sin reautorizar; S2-049] |
 | POST | `/api/ventas/{id}/anular` | JWT + ADMIN | [IMPLEMENTADO S2-092/S2-093; efectivo o reversa tarjeta confirmada] |

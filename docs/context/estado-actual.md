@@ -13,6 +13,10 @@ reglas: []
 ---
 # Estado Real de Implementación — GlobalMart OS
 
+## S3-123 — Propiedad de ventas en MS-5 (2026-11-29)
+
+[IMPLEMENTADO Y PROBADO LOCALMENTE] Antes, agregar, modificar o quitar ítems y cobrar en efectivo solo validaban el tenant. Cualquier usuario del minimarket podía alterar o cobrar la venta de otro cajero. Ahora exigen al cajero dueño desde su turno abierto y responden 404 si no lo es. Cobrar con tarjeta también exige que la venta sea de su turno. `GET /api/ventas/{id}` y `/turno/{turnoId}` muestran las ventas al cajero dueño o al ADMIN. Integración PostgreSQL: 191/191 pruebas POS, incluida `OtroCajeroDelTenant_NoVeModificaNiCobraLaVentaAjena`. Clúster [NO VERIFICADO] hasta redesplegar MS-5.
+
 ## S3-123 — Configuración del tenant y DTE en modo remoto (2026-11-29)
 
 [IMPLEMENTADO Y PROBADO LOCALMENTE] Antes, abrir Admin → Tenant dejaba la app en blanco: `TenantConfig` ponía en el store un token null que todavía no había cargado y `AdminRoute` dejaba de renderizar. Ahora solo lee el store. En modo remoto, `DTE_API_BASE_URL` vacío no caía al Ingress de MS-2 y la boleta y el Libro de boletas nunca consultaban. Ahora usa `https://tax-rpedraza.dev.censei.cl/api`. TypeScript y E2E `admin-flows` + `tenant-config` 23/23. En Electron contra el clúster, Tenant carga y la consulta DTE sale, pero MS-2 la rechazaba por CORS (D2 de [S3-117](../qa/S3-117/reporte.md)). MS-2 ahora usa `AllowAnyOrigin()` como MS-1/3/4/5. Probado con MS-2 local: el preflight con `Origin: null` responde 204 con `Access-Control-Allow-Origin: *` y un GET sin JWT sigue respondiendo 401. Clúster y boleta en el .exe [NO VERIFICADO] hasta redesplegar la imagen de MS-2.

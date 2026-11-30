@@ -328,6 +328,58 @@ public class CobroIntegrationTests : IClassFixture<Ms5WebApplicationFactory>
         Assert.Empty(venta.Pagos);
     }
 
+    [Fact]
+    public async Task OtroCajeroDelTenant_NoVeModificaNiCobraLaVentaAjena()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        var tenantId = Guid.NewGuid();
+        var sucursalId = Guid.NewGuid();
+
+        var configuredFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<IKafkaProducerService, NoOpKafkaProducerService>();
+                services.AddHttpClient(CatalogClient.HttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler(() => new CatalogStubHandler());
+                services.AddHttpClient(TaxClient.HttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler(() => new TaxStubHandler());
+            });
+        });
+        var configuration = configuredFactory.Services.GetRequiredService<IConfiguration>();
+        using (var migrationScope = configuredFactory.Services.CreateScope())
+            await migrationScope.ServiceProvider.GetRequiredService<PosCartDbContext>().Database.MigrateAsync();
+
+        using var duenio = configuredFactory.CreateClient();
+        duenio.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateCajeroToken(configuration, tenantId, Guid.NewGuid()));
+        using var otro = configuredFactory.CreateClient();
+        otro.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateCajeroToken(configuration, tenantId, Guid.NewGuid()));
+
+        foreach (var client in new[] { duenio, otro })
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/turnos/abrir", new { sucursal_id = sucursalId, monto_fondo_inicial = 0m })).StatusCode);
+        var crear = await duenio.PostAsJsonAsync("/api/ventas", new
+        {
+            items = new[] { new { producto_id = ProductOneId, nombre_producto = "Producto uno", cantidad = 1m, precio_unitario = 100m } },
+            metodo_pago = "EFECTIVO"
+        });
+        Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
+        var ventaId = await ReadGuidPropertyAsync(crear, "id");
+        var turnoId = await ReadGuidPropertyAsync(crear, "turno_id");
+        var itemId = (await duenio.GetFromJsonAsync<JsonElement>($"/api/ventas/{ventaId}")).GetProperty("items")[0].GetProperty("id").GetGuid();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await otro.GetAsync($"/api/ventas/{ventaId}")).StatusCode);
+        Assert.Equal(0, (await otro.GetFromJsonAsync<JsonElement>($"/api/ventas/turno/{turnoId}")).GetArrayLength());
+        Assert.Equal(HttpStatusCode.NotFound, (await otro.PostAsJsonAsync($"/api/ventas/{ventaId}/items", new { producto_id = ProductTwoId, cantidad = 1m })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otro.PutAsJsonAsync($"/api/ventas/{ventaId}/items/{itemId}", new { cantidad = 5m })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otro.DeleteAsync($"/api/ventas/{ventaId}/items/{itemId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otro.PostAsJsonAsync($"/api/ventas/{ventaId}/cobrar", new { monto_recibido = 1000m })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await duenio.PostAsJsonAsync($"/api/ventas/{ventaId}/cobrar", new { monto_recibido = 1000m })).StatusCode);
+        var venta = await duenio.GetFromJsonAsync<JsonElement>($"/api/ventas/{ventaId}");
+        Assert.Equal("COMPLETADA", venta.GetProperty("estado").GetString());
+        Assert.Equal(1, venta.GetProperty("items").GetArrayLength());
+    }
+
     private static async Task<Guid> ReadGuidPropertyAsync(HttpResponseMessage response, string propertyName)
     {
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

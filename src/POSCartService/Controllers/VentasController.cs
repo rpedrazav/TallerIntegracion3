@@ -39,7 +39,15 @@ public sealed class VentasController : ControllerBase
         _paymentGatewayClient = paymentGatewayClient;
     }
 
-
+    // RN-06: solo el cajero dueño, desde su turno abierto, modifica o cobra la venta. Si no, null (404).
+    private async Task<Venta?> VentaDelCajeroAsync(Guid id, Guid cajeroId, Guid tenantId)
+    {
+        var turno = await _turnoService.GetActivo(cajeroId, tenantId);
+        var venta = turno is null ? null : await _ventaService.GetByIdAsync(id);
+        return venta is not null && venta.TenantId == tenantId && venta.TurnoId == turno!.Id && venta.CajeroId == cajeroId
+            ? venta
+            : null;
+    }
 
     /// <summary>Anulación total de efectivo o tarjeta con reversa confirmada, autorizada por ADMIN del mismo tenant (S2-092).</summary>
     [HttpPost("{id:guid}/anular")]
@@ -328,11 +336,11 @@ public sealed class VentasController : ControllerBase
         CancellationToken cancellationToken)
     {
         // 1. Extraer claims del JWT
-        if (!User.TryGetClaims(out _, out _))
+        if (!User.TryGetClaims(out var cajeroId, out var tenantId))
             return Unauthorized(new { error = "Token inválido: faltan cajero_id/sub o tenant_id." });
 
-        // 2. Verificar que la venta exista
-        var venta = await _ventaService.GetByIdAsync(id);
+        // 2. Verificar que la venta exista y sea del turno abierto del cajero
+        var venta = await VentaDelCajeroAsync(id, cajeroId, tenantId);
         if (venta is null)
             return NotFound(new { error = $"Venta {id} no encontrada." });
 
@@ -475,11 +483,11 @@ public sealed class VentasController : ControllerBase
         CancellationToken cancellationToken)
     {
         // 1. Extraer claims del JWT
-        if (!User.TryGetClaims(out _, out _))
+        if (!User.TryGetClaims(out var cajeroId, out var tenantId))
             return Unauthorized(new { error = "Token inválido: faltan cajero_id/sub o tenant_id." });
 
-        // 2. Verificar que la venta exista
-        var venta = await _ventaService.GetByIdAsync(id);
+        // 2. Verificar que la venta exista y sea del turno abierto del cajero
+        var venta = await VentaDelCajeroAsync(id, cajeroId, tenantId);
         if (venta is null)
             return NotFound(new { error = $"Venta {id} no encontrada." });
 
@@ -593,11 +601,11 @@ public sealed class VentasController : ControllerBase
         CancellationToken cancellationToken)
     {
         // 1. Extraer claims del JWT
-        if (!User.TryGetClaims(out _, out _))
+        if (!User.TryGetClaims(out var cajeroId, out var tenantId))
             return Unauthorized(new { error = "Token inválido: faltan cajero_id/sub o tenant_id." });
 
-        // 2. Verificar que la venta exista
-        var venta = await _ventaService.GetByIdAsync(id);
+        // 2. Verificar que la venta exista y sea del turno abierto del cajero
+        var venta = await VentaDelCajeroAsync(id, cajeroId, tenantId);
         if (venta is null)
             return NotFound(new { error = $"Venta {id} no encontrada." });
 
@@ -698,11 +706,12 @@ public sealed class VentasController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id)
     {
-        if (!User.TryGetClaims(out _, out _))
+        if (!User.TryGetClaims(out var cajeroId, out _))
             return Unauthorized(new { error = "Token inválido: faltan cajero_id/sub o tenant_id." });
 
+        // Un cajero solo ve sus ventas; ADMIN ve las del tenant (el filtro global ya aísla el tenant).
         var venta = await _ventaService.GetByIdAsync(id);
-        return venta is null
+        return venta is null || (venta.CajeroId != cajeroId && !User.IsInRole("ADMIN"))
             ? NotFound(new { error = $"Venta {id} no encontrada." })
             : Ok(VentaResponse.FromModel(venta));
     }
@@ -719,11 +728,12 @@ public sealed class VentasController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetByTurno(Guid turnoId)
     {
-        if (!User.TryGetClaims(out _, out _))
+        if (!User.TryGetClaims(out var cajeroId, out _))
             return Unauthorized(new { error = "Token inválido: faltan cajero_id/sub o tenant_id." });
 
+        // Un turno es de un solo cajero: otro cajero recibe la lista vacía; ADMIN ve cualquier turno del tenant.
         var ventas = await _ventaService.GetByTurnoAsync(turnoId);
-        return Ok(ventas.Select(VentaResponse.FromModel));
+        return Ok(ventas.Where(v => v.CajeroId == cajeroId || User.IsInRole("ADMIN")).Select(VentaResponse.FromModel));
     }
 
     // ── POST /ventas/{id}/cobrar ───────────────────────────────────────────────
@@ -754,11 +764,11 @@ public sealed class VentasController : ControllerBase
         [FromBody] CobrarVentaRequest request)
     {
         // 1. Extraer claims del JWT
-        if (!User.TryGetClaims(out _, out _))
+        if (!User.TryGetClaims(out var cajeroId, out var tenantId))
             return Unauthorized(new { error = "Token inválido: faltan cajero_id/sub o tenant_id." });
 
-        // 2. Verificar que la venta exista
-        var venta = await _ventaService.GetByIdAsync(id);
+        // 2. Verificar que la venta exista y sea del turno abierto del cajero
+        var venta = await VentaDelCajeroAsync(id, cajeroId, tenantId);
         if (venta is null)
             return NotFound(new { error = $"Venta {id} no encontrada." });
 
@@ -875,7 +885,7 @@ public sealed class VentasController : ControllerBase
 
         // 3. Verificar que la venta exista en el tenant actual (RN-01)
         var venta = await _ventaService.GetByIdAsync(id);
-        if (venta is null || venta.TenantId != tenantId)
+        if (venta is null || venta.TenantId != tenantId || venta.TurnoId != turno.Id || venta.CajeroId != cajeroId)
             return NotFound(new { error = $"Venta {id} no encontrada." });
 
         // 4. Verificar que la venta esté en estado PENDIENTE
