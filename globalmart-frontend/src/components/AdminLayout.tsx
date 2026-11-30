@@ -43,7 +43,7 @@ export default function AdminLayout() {
           <button type="button" onClick={salir} style={{ padding: '0.7rem', borderRadius: 8, border: 0, cursor: 'pointer' }}>Cerrar sesión</button>
         </div>
       </aside>
-      <main style={{ flex: 1, minWidth: 0, padding: '2rem' }}><Outlet /></main>
+      <main className="admin-main" style={{ flex: 1, minWidth: 0, padding: '2rem' }}><Outlet /></main>
     </div>
   );
 }

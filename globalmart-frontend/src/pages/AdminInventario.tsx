@@ -144,7 +144,8 @@ export default function AdminInventario() {
     <table style={{ width: '100%', margin: '1rem 0', borderCollapse: 'collapse', textAlign: 'left' }}><thead><tr style={{ borderBottom: '2px solid var(--color-line)' }}><th style={{ padding: '0.55rem 0.75rem' }}>Producto</th><th style={{ padding: '0.55rem 0.75rem' }}>Actual</th><th style={{ padding: '0.55rem 0.75rem' }}>Mínimo</th></tr></thead>
       <tbody>{stock.filter(s => s.sucursalId === sucursalId).map(s => <tr key={`${s.sucursalId}-${s.productoId}`} style={{ borderBottom: '1px solid var(--color-line)' }}><td style={{ padding: '0.55rem 0.75rem' }}>{productos.find(p => p.id === s.productoId)?.nombre ?? s.productoId}</td><td style={{ padding: '0.55rem 0.75rem' }}>{s.cantidadActual}</td><td style={{ padding: '0.55rem 0.75rem' }}>{s.stockMinimo}</td></tr>)}</tbody></table>
     {sucursalId && !consultandoStock && !errorStock && stock.filter(s => s.sucursalId === sucursalId).length === 0 && <p>No hay stock registrado en esta sucursal.</p>}
-    <form aria-labelledby="ajuste-inventario-titulo" onSubmit={guardar} style={{ display: 'grid', gap: '0.75rem', maxWidth: 520, background: 'var(--color-surface)', padding: '1rem', border: '1px solid var(--color-line)', borderRadius: 8 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'flex-start' }}>
+    <form aria-labelledby="ajuste-inventario-titulo" onSubmit={guardar} style={{ display: 'grid', gap: '0.75rem', flex: '1 1 360px', maxWidth: 520, background: 'var(--color-surface)', padding: '1rem', border: '1px solid var(--color-line)', borderRadius: 8 }}>
       <h3 id="ajuste-inventario-titulo">Registrar ajuste</h3>
       <label>Producto <select value={productoId} onChange={e => setProductoId(e.target.value)}>{productos.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
       <label>Cantidad actual <input type="number" min="0" step="0.0001" value={cantidad} onChange={e => setCantidad(e.target.value)} required /></label>
@@ -162,6 +163,7 @@ export default function AdminInventario() {
       onPendiente={setRecibiendo}
       onRegistrada={refrescarInventario}
     />}
+    </div>
     <section aria-labelledby="lotes-titulo">
       <h3 id="lotes-titulo">Lotes por vencer</h3>
       <label>Vencen en los próximos días <input type="number" min="0" max="365" step="1" value={dias} disabled={recibiendo} onChange={e => setDias(e.target.value)} /></label>

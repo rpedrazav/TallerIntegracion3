@@ -92,7 +92,7 @@ export default function RecepcionMercaderiaForm({
   }
 
   return <form aria-labelledby="recepcion-titulo" onSubmit={registrar}
-    style={{ maxWidth: 520, marginTop: '1rem', background: 'var(--color-surface)', padding: '1rem', border: '1px solid var(--color-line)', borderRadius: 8 }}>
+    style={{ flex: '1 1 360px', maxWidth: 520, background: 'var(--color-surface)', padding: '1rem', border: '1px solid var(--color-line)', borderRadius: 8 }}>
     <h3 id="recepcion-titulo">Recepción de mercadería</h3>
     {error && <p role="alert">{error}</p>}
     {confirmacion && <p role="status">{confirmacion}</p>}

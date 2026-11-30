@@ -8,7 +8,7 @@ const fechaIso = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function AdminBoletas() {
   const autorizado = useTenantStore(state => state.esAdmin && !state.esSuperAdmin);
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD en hora local; toISOString daba el día UTC
   const [desde, setDesde] = useState(hoy);
   const [hasta, setHasta] = useState(hoy);
   const [libro, setLibro] = useState<LibroBoletasResponse | null>(null);
@@ -64,7 +64,7 @@ export default function AdminBoletas() {
         <fieldset disabled={cargando} style={{ border: 0, padding: 0, display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label>Desde <input type="date" required value={desde} onChange={event => setDesde(event.target.value)} /></label>
           <label>Hasta <input type="date" required value={hasta} onChange={event => setHasta(event.target.value)} /></label>
-          <button type="submit" style={{ padding: '0.5rem 1rem', borderRadius: 6, border: 0, background: 'var(--color-primary)', color: 'var(--color-on-primary)', fontWeight: 600, cursor: 'pointer' }}>Consultar</button>
+          <button type="submit" style={{ minHeight: '2.75rem' }}>Consultar</button>
         </fieldset>
       </form>
       {cargando && <p role="status">Consultando boletas…</p>}

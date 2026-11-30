@@ -55,9 +55,9 @@ export default function AdminMinimarkets() {
     <p>Cada minimarket tiene sus propios usuarios, productos y ventas. Su administrador entra con el código.</p>
     {error && <p role="alert">{error}</p>}
     {creado && <p role="status">Minimarket «{creado.nombre}» creado. Su administrador ya puede entrar con el código «{creado.codigo}».</p>}
-    <label style={{ display: 'block', marginBottom: '0.75rem' }}>
-      Filtrar por nombre o código{' '}
-      <input type="search" value={filtro} onChange={e => setFiltro(e.target.value)} placeholder="ej: demo" style={{ marginLeft: '0.5rem', padding: '0.35rem 0.6rem' }} />
+    <label style={{ marginBottom: '0.75rem' }}>
+      Filtrar por nombre o código
+      <input type="search" value={filtro} onChange={e => setFiltro(e.target.value)} placeholder="ej: demo" />
     </label>
     <table style={{ width: '100%', marginBottom: '1.5rem', borderCollapse: 'collapse', textAlign: 'left' }}>
       <thead><tr style={{ borderBottom: '2px solid var(--color-line)' }}><th style={{ padding: '0.55rem 0.75rem' }}>Nombre</th><th style={{ padding: '0.55rem 0.75rem' }}>Código</th><th style={{ padding: '0.55rem 0.75rem' }}>Estado</th><th style={{ padding: '0.55rem 0.75rem' }}>Creado</th></tr></thead>

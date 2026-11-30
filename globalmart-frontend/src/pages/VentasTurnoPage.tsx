@@ -76,7 +76,6 @@ export default function VentasTurnoPage() {
   const totalRecaudado = completadas.reduce((acc, v) => acc + v.total, 0);
   const totalEfectivo = completadas.filter(v => v.metodo_pago === 'EFECTIVO').reduce((acc, v) => acc + v.total, 0);
   const totalTarjeta = completadas.filter(v => v.metodo_pago === 'TARJETA').reduce((acc, v) => acc + v.total, 0);
-  const totalColumnas = isAdmin ? 6 : 5;
 
   return (
     <section>
@@ -110,8 +109,8 @@ export default function VentasTurnoPage() {
           <span>Total recaudado: <strong>$ {totalRecaudado.toLocaleString('es-CL')}</strong></span>
         </div>
       )}
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '1rem' }}>
-        <thead><tr><th align="left">Venta</th><th align="left">Método</th><th align="right">Total</th><th align="left">Estado</th><th align="right">Detalle</th>{isAdmin && <th />}</tr></thead>
+      <table className="tabla-ventas" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '1rem' }}>
+        <thead><tr><th align="left">Venta</th><th align="left">Método</th><th align="right">Total</th><th align="left">Estado</th><th align="right">Acciones</th></tr></thead>
         <tbody>
           {ventas.map(v => {
             const abierta = !!expandidas[v.id];
@@ -144,27 +143,29 @@ export default function VentasTurnoPage() {
                       v.estado
                     )}
                   </td>
-                  <td align="right">
-                    <button
-                      type="button"
-                      style={buttonStyle}
-                      aria-expanded={abierta}
-                      onClick={() => toggleDetalle(v.id)}
-                    >
-                      {abierta ? 'Ocultar detalle' : `Ver detalle (${items.length})`}
-                    </button>
-                    {v.documento_id && (
-                      <button type="button" style={{ ...buttonStyle, marginLeft: '0.5rem' }} onClick={() => {
-                        setVentaBoleta(v);
-                        boletaDialogRef.current?.showModal();
-                      }}>Reimprimir boleta</button>
-                    )}
+                  <td>
+                    <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        style={buttonStyle}
+                        aria-expanded={abierta}
+                        onClick={() => toggleDetalle(v.id)}
+                      >
+                        {abierta ? 'Ocultar detalle' : `Ver detalle (${items.length})`}
+                      </button>
+                      {v.documento_id && (
+                        <button type="button" style={buttonStyle} onClick={() => {
+                          setVentaBoleta(v);
+                          boletaDialogRef.current?.showModal();
+                        }}>Reimprimir boleta</button>
+                      )}
+                      {isAdmin && v.estado === 'COMPLETADA' && <button type="button" style={buttonStyle} onClick={() => abrirAnulacion(v)}>Anular</button>}
+                    </div>
                   </td>
-                  {isAdmin && <td align="right">{v.estado === 'COMPLETADA' && <button type="button" style={buttonStyle} onClick={() => abrirAnulacion(v)}>Anular</button>}</td>}
                 </tr>
                 {abierta && (
                   <tr style={{ background: 'var(--color-surface)' }}>
-                    <td colSpan={totalColumnas} style={{ padding: '0.75rem 1rem', borderTop: '1px dashed var(--color-line)' }}>
+                    <td colSpan={5} style={{ padding: '0.75rem 1rem', borderTop: '1px dashed var(--color-line)' }}>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.85rem', marginBottom: '0.6rem', color: 'var(--color-ink-soft)' }}>
                         <span>ID: <code>{v.id}</code></span>
                         {v.created_at && <span>Fecha: <strong>{new Date(v.created_at).toLocaleString('es-CL')}</strong></span>}
