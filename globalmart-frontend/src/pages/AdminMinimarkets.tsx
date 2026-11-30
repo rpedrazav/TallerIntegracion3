@@ -7,6 +7,7 @@ const formularioVacio: CrearMinimarketRequest = { nombre: '', codigo: '', adminE
 function mensajeError(err: unknown): string {
   const res = (err as AxiosError<{ message?: string; errors?: Record<string, string[]> }>).response;
   if (res?.status === 400 && res.data?.errors) return Object.values(res.data.errors).flat().join(' ');
+  if (res?.status === 400 && res.data?.message) return res.data.message;
   if (res?.status === 403) return 'Solo el administrador de la plataforma (SUPER_ADMIN) gestiona minimarkets.';
   if (res?.status === 409) return res.data?.message ?? 'Ya existe un minimarket con ese código o nombre.';
   return 'No se pudo completar la operación. Intenta nuevamente.';
@@ -15,6 +16,7 @@ function mensajeError(err: unknown): string {
 /** S3-098: listado y alta de minimarkets (tenants) para SUPER_ADMIN. */
 export default function AdminMinimarkets() {
   const [minimarkets, setMinimarkets] = useState<Minimarket[]>([]);
+  const [filtro, setFiltro] = useState('');
   const [form, setForm] = useState(formularioVacio);
   const [error, setError] = useState('');
   const [creado, setCreado] = useState<Minimarket | null>(null);
@@ -43,20 +45,29 @@ export default function AdminMinimarkets() {
   const cambiar = (campo: keyof CrearMinimarketRequest) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [campo]: e.target.value });
 
+  const q = filtro.trim().toLowerCase();
+  const filtrados = q
+    ? minimarkets.filter(m => m.nombre.toLowerCase().includes(q) || (m.codigo ?? '').toLowerCase().includes(q))
+    : minimarkets;
+
   return <section>
     <h2>Minimarkets</h2>
     <p>Cada minimarket tiene sus propios usuarios, productos y ventas. Su administrador entra con el código.</p>
     {error && <p role="alert">{error}</p>}
     {creado && <p role="status">Minimarket «{creado.nombre}» creado. Su administrador ya puede entrar con el código «{creado.codigo}».</p>}
-    <table style={{ width: '100%', marginBottom: '1.5rem' }}>
-      <thead><tr><th>Nombre</th><th>Código</th><th>Estado</th><th>Creado</th></tr></thead>
+    <label style={{ display: 'block', marginBottom: '0.75rem' }}>
+      Filtrar por nombre o código{' '}
+      <input type="search" value={filtro} onChange={e => setFiltro(e.target.value)} placeholder="ej: demo" style={{ marginLeft: '0.5rem', padding: '0.35rem 0.6rem' }} />
+    </label>
+    <table style={{ width: '100%', marginBottom: '1.5rem', borderCollapse: 'collapse', textAlign: 'left' }}>
+      <thead><tr style={{ borderBottom: '2px solid var(--color-line)' }}><th style={{ padding: '0.55rem 0.75rem' }}>Nombre</th><th style={{ padding: '0.55rem 0.75rem' }}>Código</th><th style={{ padding: '0.55rem 0.75rem' }}>Estado</th><th style={{ padding: '0.55rem 0.75rem' }}>Creado</th></tr></thead>
       <tbody>
-        {minimarkets.map(m => (
-          <tr key={m.id}>
-            <td>{m.nombre}</td>
-            <td>{m.codigo}</td>
-            <td>{m.activo ? 'Activo' : 'Inactivo'}</td>
-            <td>{new Date(m.creadoEn).toLocaleDateString('es-CL')}</td>
+        {filtrados.map(m => (
+          <tr key={m.id} style={{ borderBottom: '1px solid var(--color-line)' }}>
+            <td style={{ padding: '0.55rem 0.75rem' }}>{m.nombre}</td>
+            <td style={{ padding: '0.55rem 0.75rem' }}>{m.codigo}</td>
+            <td style={{ padding: '0.55rem 0.75rem' }}>{m.activo ? 'Activo' : 'Inactivo'}</td>
+            <td style={{ padding: '0.55rem 0.75rem' }}>{new Date(m.creadoEn).toLocaleDateString('es-CL')}</td>
           </tr>
         ))}
       </tbody>

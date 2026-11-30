@@ -141,8 +141,9 @@ export default function AdminInventario() {
     {errorStock && <p role="alert">No se pudo consultar el inventario de la sucursal.{' '}
       <button type="button" disabled={consultandoStock || recibiendo} onClick={cargarStock}>Reintentar consulta de stock</button>
     </p>}
-    <table style={{ width: '100%', margin: '1rem 0', borderCollapse: 'collapse' }}><thead><tr><th>Producto</th><th>Actual</th><th>Mínimo</th></tr></thead>
-      <tbody>{stock.filter(s => s.sucursalId === sucursalId).map(s => <tr key={`${s.sucursalId}-${s.productoId}`}><td>{productos.find(p => p.id === s.productoId)?.nombre ?? s.productoId}</td><td>{s.cantidadActual}</td><td>{s.stockMinimo}</td></tr>)}</tbody></table>
+    <table style={{ width: '100%', margin: '1rem 0', borderCollapse: 'collapse', textAlign: 'left' }}><thead><tr style={{ borderBottom: '2px solid var(--color-line)' }}><th style={{ padding: '0.55rem 0.75rem' }}>Producto</th><th style={{ padding: '0.55rem 0.75rem' }}>Actual</th><th style={{ padding: '0.55rem 0.75rem' }}>Mínimo</th></tr></thead>
+      <tbody>{stock.filter(s => s.sucursalId === sucursalId).map(s => <tr key={`${s.sucursalId}-${s.productoId}`} style={{ borderBottom: '1px solid var(--color-line)' }}><td style={{ padding: '0.55rem 0.75rem' }}>{productos.find(p => p.id === s.productoId)?.nombre ?? s.productoId}</td><td style={{ padding: '0.55rem 0.75rem' }}>{s.cantidadActual}</td><td style={{ padding: '0.55rem 0.75rem' }}>{s.stockMinimo}</td></tr>)}</tbody></table>
+    {sucursalId && !consultandoStock && !errorStock && stock.filter(s => s.sucursalId === sucursalId).length === 0 && <p>No hay stock registrado en esta sucursal.</p>}
     <form aria-labelledby="ajuste-inventario-titulo" onSubmit={guardar} style={{ display: 'grid', gap: '0.75rem', maxWidth: 520, background: 'var(--color-surface)', padding: '1rem', border: '1px solid var(--color-line)', borderRadius: 8 }}>
       <h3 id="ajuste-inventario-titulo">Registrar ajuste</h3>
       <label>Producto <select value={productoId} onChange={e => setProductoId(e.target.value)}>{productos.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
@@ -168,10 +169,10 @@ export default function AdminInventario() {
       {consultandoLotes ? <p role="status">Consultando lotes…</p> : errorLotes ? <p role="alert">{errorLotes}{' '}
         <button type="button" disabled={recibiendo} onClick={cargarLotes}>Reintentar consulta de lotes</button>
       </p> : sucursalId && <>
-        <table aria-label="Lotes por vencer"><thead><tr><th>Producto</th><th>Cantidad</th><th>Vencimiento</th></tr></thead>
-          <tbody>{lotes.filter(l => l.sucursalId === sucursalId).map(l => <tr key={l.id}>
-            <td>{productos.find(p => p.id === l.productoId)?.nombre ?? l.productoId}</td>
-            <td>{l.cantidad}</td><td><time dateTime={l.fechaVencimiento}>{l.fechaVencimiento}</time></td>
+        <table aria-label="Lotes por vencer" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', marginTop: '0.5rem' }}><thead><tr style={{ borderBottom: '2px solid var(--color-line)' }}><th style={{ padding: '0.55rem 0.75rem' }}>Producto</th><th style={{ padding: '0.55rem 0.75rem' }}>Cantidad</th><th style={{ padding: '0.55rem 0.75rem' }}>Vencimiento</th></tr></thead>
+          <tbody>{lotes.filter(l => l.sucursalId === sucursalId).map(l => <tr key={l.id} style={{ borderBottom: '1px solid var(--color-line)' }}>
+            <td style={{ padding: '0.55rem 0.75rem' }}>{productos.find(p => p.id === l.productoId)?.nombre ?? l.productoId}</td>
+            <td style={{ padding: '0.55rem 0.75rem' }}>{l.cantidad}</td><td style={{ padding: '0.55rem 0.75rem' }}><time dateTime={l.fechaVencimiento}>{l.fechaVencimiento}</time></td>
           </tr>)}</tbody>
         </table>
         {lotes.length === 0 && <p>No hay lotes por vencer en este plazo.</p>}

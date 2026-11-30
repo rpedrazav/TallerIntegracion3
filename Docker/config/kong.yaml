@@ -192,6 +192,7 @@ services:
       - name: categorias-route
         paths:
           - /api/categorias
+          - /api/categories
         strip_path: false
         methods:
           - GET

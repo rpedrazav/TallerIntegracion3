@@ -129,6 +129,10 @@ export function useCobro({ venta, onUpdateVenta, turnoId }: UseCobroOptions) {
     const current = saleRef.current;
     if (paymentState !== 'available' || method !== 'card' || !current || current.estado !== 'PENDIENTE'
       || current.metodo_pago !== 'TARJETA') return;
+    if (!Number.isFinite(current.total) || current.total <= 0) {
+      setPaymentError('El monto de la venta debe ser mayor que cero.');
+      return;
+    }
     if (!tryAcquirePaymentSingleFlight(paymentInFlight)) return;
     setPaymentState('processing');
     setPaymentError('');

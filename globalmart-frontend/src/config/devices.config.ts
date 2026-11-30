@@ -24,7 +24,7 @@ const mockTerminalScenario: SimulatedTerminalScenario = simulatedScenarios.inclu
   configuredScenario as SimulatedTerminalScenario,
 )
   ? configuredScenario as SimulatedTerminalScenario
-  : autoApproveMock ? 'approved' : 'waiting';
+  : getProcessEnv('AUTO_APPROVE_MOCK') === 'false' ? 'waiting' : 'approved';
 
 /**
  * Configuración de adaptadores de dispositivos para Electron (S2-087).

@@ -8,8 +8,9 @@ const fechaIso = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function AdminBoletas() {
   const autorizado = useTenantStore(state => state.esAdmin && !state.esSuperAdmin);
-  const [desde, setDesde] = useState('');
-  const [hasta, setHasta] = useState('');
+  const hoy = new Date().toISOString().slice(0, 10);
+  const [desde, setDesde] = useState(hoy);
+  const [hasta, setHasta] = useState(hoy);
   const [libro, setLibro] = useState<LibroBoletasResponse | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
@@ -60,10 +61,10 @@ export default function AdminBoletas() {
     <section>
       <h2>Libro de boletas</h2>
       <form onSubmit={event => { event.preventDefault(); void consultar(); }}>
-        <fieldset disabled={cargando} style={{ border: 0, padding: 0, display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+        <fieldset disabled={cargando} style={{ border: 0, padding: 0, display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label>Desde <input type="date" required value={desde} onChange={event => setDesde(event.target.value)} /></label>
           <label>Hasta <input type="date" required value={hasta} onChange={event => setHasta(event.target.value)} /></label>
-          <button type="submit">Consultar</button>
+          <button type="submit" style={{ padding: '0.5rem 1rem', borderRadius: 6, border: 0, background: 'var(--color-primary)', color: 'var(--color-on-primary)', fontWeight: 600, cursor: 'pointer' }}>Consultar</button>
         </fieldset>
       </form>
       {cargando && <p role="status">Consultando boletas…</p>}
@@ -76,12 +77,12 @@ export default function AdminBoletas() {
       {libro && libro.items.length > 0 && (
         <>
           <p>Zona horaria: {libro.zonaHoraria}</p>
-          <table aria-label="Boletas electrónicas" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Total</th><th scope="col">Estado SII</th></tr></thead>
+          <table aria-label="Boletas electrónicas" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', marginTop: '0.75rem' }}>
+            <thead><tr style={{ borderBottom: '2px solid var(--color-line)' }}><th scope="col" style={{ padding: '0.6rem 0.75rem' }}>Folio</th><th scope="col" style={{ padding: '0.6rem 0.75rem' }}>Fecha</th><th scope="col" style={{ padding: '0.6rem 0.75rem' }}>Total</th><th scope="col" style={{ padding: '0.6rem 0.75rem' }}>Estado SII</th></tr></thead>
             <tbody>{libro.items.map(boleta => (
               <tr key={boleta.id} style={{ borderBottom: '1px solid var(--color-line)' }}>
-                <td>{boleta.folio}</td><td>{fecha?.format(new Date(boleta.creadoEn))}</td>
-                <td>{clp.format(boleta.total)}</td><td>{boleta.estado}</td>
+                <td style={{ padding: '0.6rem 0.75rem' }}>{boleta.folio}</td><td style={{ padding: '0.6rem 0.75rem' }}>{fecha?.format(new Date(boleta.creadoEn))}</td>
+                <td style={{ padding: '0.6rem 0.75rem' }}>{clp.format(boleta.total)}</td><td style={{ padding: '0.6rem 0.75rem' }}>{boleta.estado}</td>
               </tr>
             ))}</tbody>
           </table>

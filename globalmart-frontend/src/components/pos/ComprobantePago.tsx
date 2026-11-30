@@ -133,8 +133,9 @@ export default function ComprobantePago({
                     )}
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    {item.pesoKg != null ? `${item.pesoKg.toFixed(3)}kg` : item.cantidad.toLocaleString('es-CL')}
-                    {item.unidad && ` ${item.unidad}`}
+                    {item.pesoKg != null
+                      ? `${item.pesoKg.toFixed(3)} kg`
+                      : `${item.cantidad.toLocaleString('es-CL')}${item.unidad ? ` ${item.unidad}` : ''}`}
                   </td>
                   {dte && <><td>{money(item.precioUnitario)}</td><td>{money(item.subtotal)}</td><td>{item.iva != null && money(item.iva)}</td></>}
                   <td style={{ textAlign: 'right' }}>{money(item.total ?? item.subtotal)}</td>

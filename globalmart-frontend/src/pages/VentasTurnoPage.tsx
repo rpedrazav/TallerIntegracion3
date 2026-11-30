@@ -154,7 +154,7 @@ export default function VentasTurnoPage() {
                       {abierta ? 'Ocultar detalle' : `Ver detalle (${items.length})`}
                     </button>
                     {v.documento_id && (
-                      <button type="button" style={buttonStyle} onClick={() => {
+                      <button type="button" style={{ ...buttonStyle, marginLeft: '0.5rem' }} onClick={() => {
                         setVentaBoleta(v);
                         boletaDialogRef.current?.showModal();
                       }}>Reimprimir boleta</button>
@@ -210,10 +210,12 @@ export default function VentasTurnoPage() {
       </table>
       {ventas.length === 0 && turnoId && !error && <p>Este turno aún no tiene ventas.</p>}
 
-      <dialog ref={boletaDialogRef} aria-labelledby="boleta-titulo" onClose={() => setVentaBoleta(null)}>
-        <h3 id="boleta-titulo">Reimprimir boleta</h3>
+      <dialog ref={boletaDialogRef} aria-labelledby="boleta-titulo" onClose={() => setVentaBoleta(null)} style={{ border: '1px solid var(--color-line)', borderRadius: 12, background: 'var(--color-surface)', color: 'var(--color-ink)', padding: '1.5rem' }}>
+        <h3 id="boleta-titulo" style={{ marginTop: 0 }}>Reimprimir boleta</h3>
         {ventaBoleta && <ComprobantePago key={ventaBoleta.id} venta={ventaBoleta} />}
-        <button type="button" style={buttonStyle} onClick={() => boletaDialogRef.current?.close()}>Cerrar</button>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
+          <button type="button" style={buttonStyle} onClick={() => boletaDialogRef.current?.close()}>Cerrar</button>
+        </div>
       </dialog>
       <dialog ref={dialogRef} aria-labelledby="anular-titulo" onCancel={e => { if (solicitudEnCurso.current) e.preventDefault(); }} style={{ border: '1px solid var(--color-line)', borderRadius: 12, background: 'var(--color-surface)', color: 'var(--color-ink)' }}>
         <div style={{ padding: '1.5rem', maxWidth: 420 }}>

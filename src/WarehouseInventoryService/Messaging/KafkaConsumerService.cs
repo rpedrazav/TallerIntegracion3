@@ -15,11 +15,13 @@ public sealed class KafkaConsumerService : IHostedService, IDisposable
 {
     private string Topic => _configuration["Kafka:Topic"] ?? "sale.completed";
     private string ErrorTopic => _configuration["Kafka:ErrorTopic"] ?? "sale.completed.error";
+    private int MaxRetries => Math.Max(1, _configuration.GetValue<int?>("Kafka:MaxRetries") ?? 5);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
 
     private readonly ILogger<KafkaConsumerService> _logger;
     private readonly IConfiguration _configuration;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly Dictionary<(int Partition, long Offset), int> _retryCounts = new();
     private IConsumer<string, string>? _consumer;
     private IProducer<string, string>? _errorProducer;
     private CancellationTokenSource? _cts;
@@ -91,7 +93,7 @@ public sealed class KafkaConsumerService : IHostedService, IDisposable
 
                     if (processingResult.Retry)
                     {
-                        Retry(result, processingResult.Error, cancellationToken);
+                        HandleRetryOrDeadLetter(result, processingResult.Error, cancellationToken);
                         continue;
                     }
 
@@ -100,6 +102,7 @@ public sealed class KafkaConsumerService : IHostedService, IDisposable
                         SendToErrorTopic(result, processingResult);
                     }
 
+                    _retryCounts.Remove((result.Partition.Value, result.Offset.Value));
                     _consumer.Commit(result);
                     _logger.LogInformation(
                         "Offset {Offset} confirmado tras resultado {Status}",
@@ -108,7 +111,7 @@ public sealed class KafkaConsumerService : IHostedService, IDisposable
                 }
                 catch (Exception ex)
                 {
-                    Retry(result, ex.Message, cancellationToken, ex);
+                    HandleRetryOrDeadLetter(result, ex.Message, cancellationToken, ex);
                 }
             }
         }
@@ -145,17 +148,44 @@ public sealed class KafkaConsumerService : IHostedService, IDisposable
         }).GetAwaiter().GetResult();
     }
 
-    private void Retry(
+    private void HandleRetryOrDeadLetter(
         ConsumeResult<string, string> result,
         string? error,
         CancellationToken cancellationToken,
         Exception? exception = null)
     {
+        var key = (result.Partition.Value, result.Offset.Value);
+        var attempts = _retryCounts.TryGetValue(key, out var count) ? count + 1 : 1;
+        _retryCounts[key] = attempts;
+
+        if (attempts >= MaxRetries)
+        {
+            _logger.LogError(
+                exception,
+                "Máximo de reintentos ({MaxRetries}) alcanzado en {Topic} offset {Offset}: {Error}. Se envía a {ErrorTopic} y se confirma offset",
+                MaxRetries,
+                Topic,
+                result.Offset,
+                error,
+                ErrorTopic);
+
+            SendToErrorTopic(
+                result,
+                new SaleEventProcessingResult(
+                    SaleEventProcessingStatus.Unrecoverable,
+                    error ?? "Máximo de reintentos agotado"));
+            _retryCounts.Remove(key);
+            _consumer!.Commit(result);
+            return;
+        }
+
         _logger.LogWarning(
             exception,
-            "Fallo transitorio en {Topic} offset {Offset}: {Error}. Offset no confirmado; se reintenta",
+            "Fallo transitorio en {Topic} offset {Offset} (intento {Attempt}/{MaxRetries}): {Error}. Offset no confirmado; se reintenta",
             Topic,
             result.Offset,
+            attempts,
+            MaxRetries,
             error);
 
         _consumer!.Seek(result.TopicPartitionOffset);

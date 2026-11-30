@@ -4,7 +4,7 @@ import axios from 'axios';
 import { catalogApi, CatalogProduct, posApi } from '../api/client';
 import BarcodeInput from '../components/pos/BarcodeInput';
 import PesoProducto, { PesoEstado } from '../components/pos/PesoProducto';
-import PaymentModal from '../components/pos/PaymentModal';
+import PaymentModal, { type PaymentState } from '../components/pos/PaymentModal';
 import CartTable from '../components/pos/CartTable';
 import CartSummary from '../components/pos/CartSummary';
 import './Pos.css';
@@ -57,6 +57,8 @@ export default function Pos() {
   // Hook de recuperación del turno y estado previo
   const { turnoStatus, turnoError, turnoId, retryTurno } = usePosRecovery(handleRecoveryResolved);
 
+  const [activePaymentState, setActivePaymentState] = useState<PaymentState>('available');
+
   // Hook de venta y carrito
   const {
     venta,
@@ -83,7 +85,7 @@ export default function Pos() {
   } = useVenta({
     turnoId,
     turnoStatus,
-    paymentState: 'available', // el guard dinámico usa paymentState
+    paymentState: activePaymentState,
     onOpenPayment: () => cobroManager.openPaymentModal(),
   });
 
@@ -99,6 +101,10 @@ export default function Pos() {
   });
 
   const paymentState = cobroManager.paymentState;
+
+  useEffect(() => {
+    setActivePaymentState(paymentState);
+  }, [paymentState]);
 
   useEffect(() => {
     recoveryHandlerRef.current = (data: PosRecoveryResolved) => {

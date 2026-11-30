@@ -89,7 +89,7 @@ export default function PaymentModal({
   const cashIsValid = cashInput.trim() !== '' && Number.isFinite(cashReceived) && cashReceived > 0;
   const effectiveCashReceived = cashReceivedProp ?? (cashIsValid ? cashReceived : null);
   const methodMatchesSale = method === saleMethod;
-  const canConfirm = state === 'available' && methodMatchesSale && !!onConfirm && (method === 'card' || cashIsValid);
+  const canConfirm = state === 'available' && methodMatchesSale && !!onConfirm && Number.isFinite(total) && total > 0 && (method === 'card' || cashIsValid);
 
   useEffect(() => {
     const dialog = dialogRef.current;
