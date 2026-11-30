@@ -83,7 +83,7 @@ test('lectura estable, confirmación, modificación y recuperación mantienen un
   await page.getByRole('button', { name: 'Confirmar peso' }).click();
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await expect(page.locator('tbody tr')).toContainText('0.750 kg');
-  await expect(page.getByText('Pendiente de MS-5')).toBeVisible();
+  await expect(page.getByText('Por calcular')).toBeVisible();
   await page.getByRole('button', { name: 'INICIAR VENTA' }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0].body.items[0]).toMatchObject({ producto_id: product.id, cantidad: 0.75, peso_kg: 0.75 });

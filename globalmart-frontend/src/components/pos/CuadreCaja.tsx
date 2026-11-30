@@ -51,7 +51,7 @@ export default function CuadreCaja({
                 ${efectivoEsperado.toLocaleString('es-CL')}
               </div>
               <div className="cuadre-metric-note">
-                Vía MS-5 (pagos efectivo completados; excluye ventas anuladas)
+                Pagos en efectivo completados (excluye ventas anuladas)
               </div>
             </div>
 
@@ -79,7 +79,7 @@ export default function CuadreCaja({
                       : '⚠️ Diferencia (Faltante)'}
                   </div>
                   <div className="cuadre-metric-value">
-                    {isSobrante ? '+' : ''}${diff.toLocaleString('es-CL')}
+                    {isSobrante ? '+' : diff < 0 ? '-' : ''}${Math.abs(diff).toLocaleString('es-CL')}
                   </div>
                   <div className="cuadre-metric-note">
                     {isExact
@@ -101,7 +101,7 @@ export default function CuadreCaja({
           <div className="cuadre-sync-status">
             {cuadreSynced ? (
               <span className="cuadre-sync-ok">
-                ✓ Cuadre verificado y sincronizado con el microservicio POS (MS-5)
+                ✓ Cuadre verificado con el sistema
                 {cuadreResult?.turno_id ? ` (Turno: ${cuadreResult.turno_id.slice(0, 8)}...)` : ''}.
               </span>
             ) : (

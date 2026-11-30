@@ -13,7 +13,7 @@ const linksTienda: readonly Enlace[] = [
   ['/admin/sucursales', 'Sucursales'],
   ['/admin/productos', 'Productos'],
   ['/admin/boletas', 'Boletas'],
-  ['/admin/configuracion', 'Tenant'],
+  ['/admin/configuracion', 'Configuración'],
 ];
 
 // SUPER_ADMIN administra la plataforma, no una tienda: solo ve el alta de minimarkets (S3-098).

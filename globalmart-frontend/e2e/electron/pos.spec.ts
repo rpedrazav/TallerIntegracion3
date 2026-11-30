@@ -173,7 +173,7 @@ test('S3-028: modo local (Kong) completa login, apertura de turno, venta y cobro
   await page.getByLabel('Monto recibido').fill('2000');
   await page.getByRole('button', { name: 'Confirmar efectivo' }).click();
   await expect(page.getByRole('dialog')).toContainText('Cobro aprobado');
-  await expect(page.getByRole('dialog')).toContainText('Vuelto calculado por MS-5: $ 810');
+  await expect(page.getByRole('dialog')).toContainText('Vuelto: $ 810');
   await expect(page.getByRole('dialog')).toContainText('*** COMPROBANTE DE PAGO SIMULADO ***');
 
   expect(requestedPaths).toContain('POST /api/auth/login');

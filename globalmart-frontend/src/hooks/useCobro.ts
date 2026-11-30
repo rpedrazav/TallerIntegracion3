@@ -18,10 +18,10 @@ function saleErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as { error?: string; message?: string } | undefined;
     return data?.error || data?.message || (error.code === 'ECONNABORTED'
-      ? 'La solicitud tardó demasiado. Se debe actualizar la venta desde MS-5.'
-      : 'No se pudo sincronizar el ítem con MS-5.');
+      ? 'La solicitud tardó demasiado. Actualiza la venta para continuar.'
+      : 'No se pudo guardar el cambio en la venta.');
   }
-  return 'No se pudo sincronizar el ítem con MS-5.';
+  return 'No se pudo guardar el cambio en la venta.';
 }
 
 interface UseCobroOptions {
@@ -98,7 +98,7 @@ export function useCobro({ venta, onUpdateVenta, turnoId }: UseCobroOptions) {
       const result = await posApi.chargeCash(current.id, cashReceived);
       if (result.venta?.id !== current.id || result.venta.estado !== 'COMPLETADA' || !Number.isFinite(result.vuelto)) {
         setPaymentState('uncertain');
-        setPaymentError('MS-5 no devolvió una confirmación completa. Verifica la venta antes de otro intento.');
+        setPaymentError('El sistema no devolvió una confirmación completa. Verifica la venta antes de otro intento.');
         persistRecovery(current, 'uncertain', null);
         return;
       }
@@ -177,12 +177,12 @@ export function useCobro({ venta, onUpdateVenta, turnoId }: UseCobroOptions) {
       }
       if (result.estado === 'approved') {
         setPaymentState('uncertain');
-        setPaymentError('MS-5 no confirmó la venta como COMPLETADA. Verifica el estado antes de continuar.');
+        setPaymentError('La venta no quedó confirmada como completada. Verifica el estado antes de continuar.');
         persistRecovery(effectiveVenta, 'uncertain', result.referenciaIntento ?? claveIdempotencia);
         return;
       }
       setPaymentState('uncertain');
-      setPaymentError('MS-5 no devolvió una confirmación completa. Verifica la venta antes de otro intento.');
+      setPaymentError('El sistema no devolvió una confirmación completa. Verifica la venta antes de otro intento.');
       persistRecovery(effectiveVenta, 'uncertain', result.referenciaIntento ?? claveIdempotencia);
     } catch {
       setPaymentState('uncertain');

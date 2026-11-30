@@ -79,7 +79,7 @@ async function abrirEdicion(page: Page, email: string) {
 }
 
 async function abrirConfiguracion(page: Page) {
-  await page.getByRole('button', { name: 'Configuración del Tenant' }).click();
+  await page.getByRole('button', { name: 'Configuración del minimarket' }).click();
   await expect(page.getByLabel('Porcentaje IVA (%)')).toHaveValue('19');
 }
 
@@ -298,7 +298,7 @@ for (const caso of [
   {
     status: 409,
     response: {},
-    mensaje: 'El email ya pertenece a otro usuario del tenant.',
+    mensaje: 'El email ya pertenece a otro usuario del minimarket.',
   },
 ]) {
   test(`edición explica ${caso.status} y conserva el email`, async ({ page }) => {
@@ -426,7 +426,7 @@ test('reactivación usa el mismo ID y JWT, evita duplicados y rehabilita la fila
 for (const caso of [
   { status: 401, mensaje: 'La sesión no es válida. Vuelve a iniciar sesión.' },
   { status: 403, mensaje: 'No tienes permisos para reactivar usuarios.' },
-  { status: 404, mensaje: 'El usuario no existe o pertenece a otro tenant.' },
+  { status: 404, mensaje: 'El usuario no existe o pertenece a otro minimarket.' },
 ]) {
   test(`reactivación fallida ${caso.status} conserva la fila Inactiva`, async ({ page }) => {
     const usuarioInactivo = { ...usuarioInicial, activo: false };
@@ -556,7 +556,7 @@ test('configuración guarda el IVA y muestra feedback de éxito', async ({ page 
   await page.getByLabel('Porcentaje IVA (%)').fill('18.5');
   await page.getByRole('button', { name: 'Guardar Cambios' }).click();
 
-  await expect(page.getByRole('status')).toContainText('Configuración del tenant actualizada exitosamente.');
+  await expect(page.getByRole('status')).toContainText('Configuración del minimarket actualizada exitosamente.');
   await expect.poll(() => updateBody?.porcentajeIva).toBe(18.5);
   expect(typeof updateBody?.porcentajeIva).toBe('number');
 });

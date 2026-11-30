@@ -33,5 +33,5 @@ test('TenantConfig convierte porcentajeIva a number antes de actualizar', async 
   await expect.poll(() => updateBody?.porcentajeIva).toBe(18.5);
   expect(typeof updateBody?.porcentajeIva).toBe('number');
   expect(updateBody?.porcentajeIva).not.toBe('18.5');
-  await expect(page.getByText('Configuración del tenant actualizada exitosamente.')).toBeVisible();
+  await expect(page.getByText('Configuración del minimarket actualizada exitosamente.')).toBeVisible();
 });

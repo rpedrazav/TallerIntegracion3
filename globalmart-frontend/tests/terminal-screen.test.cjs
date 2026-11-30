@@ -15,8 +15,8 @@ test('pantalla de terminal POS cumple requerimientos de diseño S2-106', () => {
   // Tampoco debe pedir PAN en el texto de labels ni placeholders
   assert.doesNotMatch(source, /placeholder=".*?(?:número de tarjeta|tarjeta|cvv|pin).*?"/i);
 
-  // 2. Mostrar monto desde MS-5
-  assert.match(source, /Monto desde MS-5:/, 'Debe identificar explícitamente el monto proveniente de MS-5');
+  // 2. Mostrar el monto calculado por el servidor
+  assert.match(source, /Monto a cobrar:/, 'Debe identificar explícitamente el monto a cobrar');
   assert.match(source, /money\(total\)/, 'Debe renderizar el total de la venta provisto por MS-5');
 
   // 3. Estado de conexión

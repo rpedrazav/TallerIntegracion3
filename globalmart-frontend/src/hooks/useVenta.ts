@@ -21,10 +21,10 @@ function saleErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as { error?: string; message?: string } | undefined;
     return data?.error || data?.message || (error.code === 'ECONNABORTED'
-      ? 'La solicitud tardó demasiado. Se debe actualizar la venta desde MS-5.'
-      : 'No se pudo sincronizar el ítem con MS-5.');
+      ? 'La solicitud tardó demasiado. Actualiza la venta para continuar.'
+      : 'No se pudo guardar el cambio en la venta.');
   }
-  return 'No se pudo sincronizar el ítem con MS-5.';
+  return 'No se pudo guardar el cambio en la venta.';
 }
 
 async function fetchLatestPendingSale(shiftId: string): Promise<VentaPendiente | null> {
@@ -119,7 +119,7 @@ export function useVenta({
     setPendingMutations((count) => count + 1);
     const task = mutationQueue.current.then(async () => {
       if (saleNeedsRefreshRef.current) {
-        setVentaError('Actualiza la venta desde MS-5 antes de continuar.');
+        setVentaError('Actualiza la venta antes de continuar.');
         return;
       }
       const current = saleRef.current;

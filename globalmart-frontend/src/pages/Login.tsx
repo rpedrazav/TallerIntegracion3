@@ -92,7 +92,7 @@ export default function Login() {
           />
         </div>
         <h1 style={{ textAlign: 'center', color: 'var(--color-primary)', marginBottom: '0.35rem', fontSize: '1.35rem', fontWeight: 700 }}>GlobalMart OS</h1>
-        <p style={{ textAlign: 'center', color: 'var(--color-ink-soft)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>Inicia Sesión</p>
+        <p style={{ textAlign: 'center', color: 'var(--color-ink-soft)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>Inicia sesión</p>
 
         {/* TI3-471: Banner de error con icono */}
         {error && (

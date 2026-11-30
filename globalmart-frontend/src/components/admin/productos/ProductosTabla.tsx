@@ -50,7 +50,7 @@ export default function ProductosTabla({
           <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>⏳</div>
           <div style={{ fontWeight: 600, fontSize: '1rem' }}>Cargando catálogo de productos…</div>
           <div style={{ fontSize: '0.85rem', marginTop: '0.35rem' }}>
-            Conectando con MS-3 en el puerto 5203
+            Cargando productos…
           </div>
         </div>
       ) : productosFiltrados.length === 0 ? (
@@ -59,7 +59,7 @@ export default function ProductosTabla({
           <div style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--color-ink-soft)' }}>
             {filtrosActivos
               ? 'Ningún producto coincide con los filtros aplicados'
-              : 'No hay productos registrados para este tenant'}
+              : 'No hay productos registrados en este minimarket'}
           </div>
           {filtrosActivos && (
             <button
@@ -325,7 +325,6 @@ export default function ProductosTabla({
               <span style={{ color: 'var(--color-primary)', marginLeft: '0.5rem' }}>(filtrado)</span>
             )}
           </span>
-          <span style={{ fontSize: '0.78rem' }}>MS-3 Catalog &amp; Pricing · Puerto 5203</span>
         </div>
       )}
     </div>

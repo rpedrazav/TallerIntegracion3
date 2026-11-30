@@ -216,7 +216,7 @@ test('S2-110: demo completa de mostrador (efectivo, pesable por balanza simulada
 
   const cashDialog = page.getByRole('dialog');
   await expect(cashDialog).toContainText('Cobro aprobado');
-  await expect(cashDialog).toContainText('Vuelto calculado por MS-5: $ 810');
+  await expect(cashDialog).toContainText('Vuelto: $ 810');
   await expect(cashDialog).toContainText('*** COMPROBANTE DE PAGO SIMULADO ***');
   await expect(cashDialog).toContainText('No emitido (comprobante simulado)');
   await page.screenshot({ path: path.join(screenshotsDir, '01-demo-efectivo-comprobante.png'), fullPage: true });

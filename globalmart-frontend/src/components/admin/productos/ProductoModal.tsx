@@ -167,7 +167,7 @@ export default function ProductoModal({
                 {modo === 'crear' ? 'Nuevo Producto' : 'Editar Producto'}
               </h2>
               <p style={{ margin: 0, color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem' }}>
-                MS-3 Catalog &amp; Pricing
+                Catálogo de productos
               </p>
             </div>
           </div>

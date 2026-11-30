@@ -20,7 +20,6 @@ type Errors = Partial<Record<keyof FormState, string>>;
 
 interface Props {
   isOpen: boolean;
-  tenantId: string;
   sucursales: Array<{ id: string; nombre: string }>;
   roles?: string[];
   onClose: () => void;
@@ -108,7 +107,7 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
-const CrearUsuarioModal: React.FC<Props> = ({ isOpen, tenantId, sucursales, roles = [...ROLES_ASIGNABLES], onClose, onSubmit }) => {
+const CrearUsuarioModal: React.FC<Props> = ({ isOpen, sucursales, roles = [...ROLES_ASIGNABLES], onClose, onSubmit }) => {
   const [form, setForm] = useState<FormState>(FORM_INICIAL);
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -244,10 +243,6 @@ const CrearUsuarioModal: React.FC<Props> = ({ isOpen, tenantId, sucursales, role
 
         {campo('nombre', 'Nombre', 'text', 'name')}
         {campo('email', 'Correo electrónico', 'email', 'email')}
-        <div style={{ marginBottom: '0.9rem' }}><label htmlFor="cu-tenant" style={labelStyle}>Tenant ID</label>
-          <input id="cu-tenant" value={tenantId} readOnly style={inputStyle(false)} />
-          <small>El usuario pertenece al tenant de esta sesión.</small>
-        </div>
         {campo('password', 'Contraseña inicial', mostrarPassword ? 'text' : 'password', 'new-password')}
         <button type="button" onClick={() => setMostrarPassword(v => !v)} style={btnSecondary}>{mostrarPassword ? 'Ocultar' : 'Mostrar'} contraseña</button>
         <small style={{ color: 'var(--color-ink-soft)', fontSize: '0.75rem', display: 'block', marginTop: '-0.5rem', marginBottom: '0.7rem' }}>

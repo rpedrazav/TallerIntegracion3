@@ -231,7 +231,7 @@ test.describe('recepción de mercadería', () => {
     [403, 'No tienes permisos'],
     [404, 'no está disponible'],
     [503, 'no pudo validar'],
-    [0, 'No se pudo conectar con MS-4'],
+    [0, 'No se pudo conectar con el servicio de inventario'],
   ] as const) {
     test(`explica ${status || 'el fallo de red'} y conserva los datos sin refrescar stock`, async ({ page }) => {
       let posts = 0;

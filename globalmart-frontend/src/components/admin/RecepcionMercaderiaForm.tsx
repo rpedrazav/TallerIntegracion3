@@ -17,7 +17,7 @@ interface Props {
 
 function mensajeRecepcion(error: unknown): string {
   if (!axios.isAxiosError(error)) return 'No se pudo confirmar el registro de la recepción.';
-  if (!error.response) return 'No se pudo conectar con MS-4. Verifica el stock antes de volver a enviar.';
+  if (!error.response) return 'No se pudo conectar con el servicio de inventario. Verifica el stock antes de volver a enviar.';
   const detalle = error.response.data?.message;
   const mensaje = typeof detalle === 'string' ? detalle : undefined;
   switch (error.response.status) {
@@ -25,7 +25,7 @@ function mensajeRecepcion(error: unknown): string {
     case 401: return 'La sesión no es válida. Vuelve a iniciar sesión.';
     case 403: return 'No tienes permisos para registrar recepciones.';
     case 404: return mensaje ?? 'El producto o la sucursal no está disponible, o la ruta de recepción no está publicada.';
-    case 503: return mensaje ?? 'MS-4 no pudo validar el producto o la sucursal. Intenta más tarde.';
+    case 503: return mensaje ?? 'El inventario no pudo validar el producto o la sucursal. Intenta más tarde.';
     default: return 'No se pudo confirmar el registro de la recepción.';
   }
 }

@@ -143,7 +143,7 @@ export default function PaymentModal({
               </div>
               <div className="payment-modal__terminal-steps">
                 <div className="payment-modal__step-row">
-                  <span className="payment-modal__step-label">Monto desde MS-5:</span>
+                  <span className="payment-modal__step-label">Monto a cobrar:</span>
                   <span className="payment-modal__step-value">{money(total)}</span>
                 </div>
                 <div className="payment-modal__step-row">
@@ -165,7 +165,7 @@ export default function PaymentModal({
 
           {!methodMatchesSale && <p className="payment-modal__notice" role="status">Esta venta se inició con {saleMethod === 'cash' ? 'efectivo' : 'tarjeta'}. Cambia el método de la venta antes de cobrar.</p>}
           {!onConfirm && <p className="payment-modal__notice" role="status">La interfaz de cobro está definida; el envío del pago desde POS aún no está conectado.</p>}
-          {errorMessage && <p className="payment-modal__error" role="alert">{errorMessage}{shortfall != null && ` Faltan según MS-5: ${money(shortfall)}.`}</p>}
+          {errorMessage && <p className="payment-modal__error" role="alert">{errorMessage}{shortfall != null && `. Faltan ${money(shortfall)}.`}</p>}
         </>
       ) : (
         <div id="payment-modal-description" className={`payment-modal__result payment-modal__result--${state}`} role="status" aria-live="polite">
@@ -188,7 +188,7 @@ export default function PaymentModal({
           {method === 'card' && (
             <div className="payment-modal__terminal-steps">
               <div className="payment-modal__step-row">
-                <span className="payment-modal__step-label">Monto desde MS-5:</span>
+                <span className="payment-modal__step-label">Monto a cobrar:</span>
                 <span className="payment-modal__step-value">{money(total)}</span>
               </div>
               {venta && (state === 'uncertain' || state === 'cancelled') && (
@@ -241,7 +241,7 @@ export default function PaymentModal({
               )}
             </div>
           )}
-          {state === 'approved' && method === 'cash' && change != null && <p className="payment-modal__change">Vuelto calculado por MS-5: <strong>{money(change)}</strong></p>}
+          {state === 'approved' && method === 'cash' && change != null && <p className="payment-modal__change">Vuelto: <strong>{money(change)}</strong></p>}
           {errorMessage && <p>{errorMessage}</p>}
           {method === 'card' && reference && <p className="payment-modal__reference">Referencia opaca: <code>{reference}</code></p>}
           {state === 'approved' && venta && (

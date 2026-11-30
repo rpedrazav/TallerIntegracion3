@@ -104,7 +104,7 @@ export default function ComprobantePago({
             <span>{fechaVenta}</span>
           </div>
           <div className="comprobante-ticket__row">
-            <span>Estado MS-5:</span>
+            <span>Estado:</span>
             <strong>{receipt.estado}</strong>
           </div>
         </div>
@@ -148,11 +148,11 @@ export default function ComprobantePago({
         {/* Montos autoritativos de MS-5 */}
         <div className="comprobante-ticket__totals">
           <div className="comprobante-ticket__row">
-            <span>{dte ? 'Neto:' : 'Subtotal (MS-5):'}</span>
+            <span>{dte ? 'Neto:' : 'Subtotal:'}</span>
             <span>{money(receipt.subtotal)}</span>
           </div>
           <div className="comprobante-ticket__row">
-            <span>{dte ? 'IVA:' : 'Impuestos (MS-5):'}</span>
+            <span>{dte ? 'IVA:' : 'Impuestos:'}</span>
             <span>{money(receipt.impuestos)}</span>
           </div>
           <div className="comprobante-ticket__row comprobante-ticket__total-final">
@@ -191,7 +191,7 @@ export default function ComprobantePago({
               )}
               {receipt.vuelto != null && (
                 <div className="comprobante-ticket__row">
-                  <span>Vuelto MS-5:</span>
+                  <span>Vuelto:</span>
                   <span>{money(receipt.vuelto)}</span>
                 </div>
               )}
@@ -206,7 +206,7 @@ export default function ComprobantePago({
         </div>
 
         {!dte && <div className="comprobante-ticket__footer">
-          <p style={{ margin: 0 }}>Montos coincidentes con MS-5 · Sin captura de datos sensibles</p>
+          <p style={{ margin: 0 }}>Montos confirmados por el sistema · Sin captura de datos sensibles</p>
         </div>}
       </div>
 

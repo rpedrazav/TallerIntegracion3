@@ -101,7 +101,7 @@ export default function AdminSucursales() {
 
   return <section>
     <h2>Sucursales</h2>
-    <p>Las sucursales pertenecen al tenant de tu sesión. Puedes usarlas para asignar cajeros y gestionar stock.</p>
+    <p>Las sucursales pertenecen a tu minimarket. Puedes usarlas para asignar cajeros y gestionar stock.</p>
     {error && <p role="alert">{error}</p>}
     {feedback && <p role="status">{feedback}</p>}
     <table style={{ width: '100%', marginBottom: '1.5rem' }}>

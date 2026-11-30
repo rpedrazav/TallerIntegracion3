@@ -308,7 +308,7 @@ export async function recoverPosStateOnReload(options: {
           attemptReference: intento.referenciaIntento,
           openModal: true,
           errorMessage: intento.estado === 'approved'
-            ? 'MS-5 no confirmó la venta como COMPLETADA. Verifica su estado antes de cobrar.'
+            ? 'La venta no quedó confirmada como completada. Verifica su estado antes de cobrar.'
             : 'El intento de tarjeta sigue sin resultado confirmado. Verifica su estado antes de cobrar.',
           recoveryNotice: `Venta #${recovered.id.slice(0, 8)} recuperada en verificación tras recarga. No se iniciará otra autorización sin confirmar.`,
           shouldClearPersisted: false,
@@ -387,7 +387,7 @@ export async function cancelPaymentAttemptSafely(options: {
       venta: null,
       gatewayReference: null,
       attemptReference: referenciaIntento,
-      message: 'No se pudo consultar el estado en MS-5 para cancelar con seguridad. Verifica la venta antes de continuar.',
+      message: 'No se pudo consultar el estado del cobro para cancelar con seguridad. Verifica la venta antes de continuar.',
     };
   }
 
@@ -397,7 +397,7 @@ export async function cancelPaymentAttemptSafely(options: {
       venta: ms5Status.venta,
       gatewayReference: ms5Status.gateway_reference ?? null,
       attemptReference: ms5Status.request_id ?? referenciaIntento,
-      message: 'El cobro ya fue confirmado por MS-5 y no puede cancelarse.',
+      message: 'El cobro ya fue confirmado y no puede cancelarse.',
     };
   }
 
@@ -407,7 +407,7 @@ export async function cancelPaymentAttemptSafely(options: {
       venta: ms5Status.venta ?? null,
       gatewayReference: null,
       attemptReference: ms5Status.request_id ?? referenciaIntento,
-      message: 'El intento sigue pendiente de confirmación en la pasarela/MS-5 y no puede cancelarse a ciegas. Usa Verificar venta.',
+      message: 'El intento sigue pendiente de confirmación en la pasarela y no puede cancelarse a ciegas. Usa Verificar venta.',
     };
   }
 
@@ -437,7 +437,7 @@ export async function cancelPaymentAttemptSafely(options: {
             venta: ms5Status.venta ?? null,
             gatewayReference: null,
             attemptReference: null,
-            message: 'Intento cancelado en el terminal sin cargos registrados en MS-5. Puedes continuar el cobro.',
+            message: 'Intento cancelado en el terminal sin cargos registrados. Puedes continuar el cobro.',
           };
         }
       }
@@ -473,6 +473,6 @@ export async function cancelPaymentAttemptSafely(options: {
     venta: ms5Status.venta ?? null,
     gatewayReference: null,
     attemptReference: null,
-    message: 'Intento cancelado sin cargos en MS-5. Puedes continuar el cobro o cambiar de método.',
+    message: 'Intento cancelado sin cargos. Puedes continuar el cobro o cambiar de método.',
   };
 }

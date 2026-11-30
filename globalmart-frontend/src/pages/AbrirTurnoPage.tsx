@@ -139,7 +139,7 @@ export default function AbrirTurnoPage() {
           setError(`Error del servidor (${axiosErr.response.status}). Intente nuevamente.`);
         }
       } else if (axiosErr.request) {
-        setError('No se pudo conectar con el microservicio de Turnos (MS-5 POS). Verifique que esté ejecutándose.');
+        setError('No se pudo conectar con el servicio de turnos. Revisa tu conexión e inténtalo de nuevo.');
       } else {
         setError(`Error: ${axiosErr.message}`);
       }

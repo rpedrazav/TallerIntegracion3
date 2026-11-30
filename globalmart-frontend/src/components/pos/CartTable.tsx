@@ -32,7 +32,7 @@ export default function CartTable({
   return (
     <div className="pos-panel pos-panel--cart">
       <h3 className="pos-panel-title">
-        Carrito de Compras ({totalItems} items)
+        Carrito de compras ({totalItems} {totalItems === 1 ? 'ítem' : 'ítems'})
       </h3>
       <div className="pos-cart-scroll">
         {isCartEmpty ? (

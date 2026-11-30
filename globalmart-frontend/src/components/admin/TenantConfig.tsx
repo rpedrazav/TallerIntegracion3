@@ -102,10 +102,10 @@ export default function TenantConfig() {
         porcentajeIva: Number(res.data.porcentajeIva ?? 19),
       });
     } catch (err: unknown) {
-      let msg = 'No se pudo cargar la configuración del tenant.';
+      let msg = 'No se pudo cargar la configuración del minimarket.';
       if (isAxiosError(err)) {
         if (err.response?.status === 403) {
-          msg = 'No tienes permisos de Administrador para ver la configuración del tenant.';
+          msg = 'No tienes permisos de Administrador para ver la configuración del minimarket.';
         } else if (err.response?.data?.message) {
           msg = err.response.data.message;
         }
@@ -123,7 +123,7 @@ export default function TenantConfig() {
 
   const onSubmit = async (data: TenantConfigFormData) => {
     if (!token || !tenantId) {
-      setErrorMsg('No hay sesión activa o identificador de tenant disponible.');
+      setErrorMsg('No hay sesión activa o minimarket identificado.');
       return;
     }
 
@@ -151,9 +151,9 @@ export default function TenantConfig() {
         porcentajeIva: Number(res.data.porcentajeIva),
       });
 
-      setSuccessMsg('Configuración del tenant actualizada exitosamente.');
+      setSuccessMsg('Configuración del minimarket actualizada exitosamente.');
     } catch (err: unknown) {
-      let msg = 'No se pudo actualizar la configuración del tenant.';
+      let msg = 'No se pudo actualizar la configuración del minimarket.';
       if (isAxiosError(err)) {
         const data = err.response?.data;
         if (err.response?.status === 400 && data?.errors && typeof data.errors === 'object') {
@@ -183,24 +183,11 @@ export default function TenantConfig() {
     >
       <div style={{ marginBottom: '1.25rem' }}>
         <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--color-ink)' }}>
-          Configuración Regional y Fiscal del Tenant
+          Configuración regional y fiscal del minimarket
         </h3>
         <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--color-ink-soft)' }}>
           Gestiona los parámetros fiscales de facturación e impuestos (IVA) y localización del negocio.
         </p>
-        {tenantId && (
-          <span
-            style={{
-              display: 'inline-block',
-              marginTop: '0.5rem',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '0.75rem',
-              color: 'var(--color-muted)',
-            }}
-          >
-            Tenant ID: {tenantId}
-          </span>
-        )}
       </div>
 
       {!esAdmin && (
@@ -257,7 +244,7 @@ export default function TenantConfig() {
 
       {loading ? (
         <div style={{ padding: '2rem 0', textAlign: 'center', color: 'var(--color-ink-soft)' }}>
-          Cargando configuración del tenant...
+          Cargando configuración del minimarket...
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)}>

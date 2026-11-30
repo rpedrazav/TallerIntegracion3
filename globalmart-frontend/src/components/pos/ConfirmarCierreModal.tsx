@@ -37,7 +37,7 @@ export default function ConfirmarCierreModal({
         </p>
         {cuadreSynced && cuadreResult && (
           <p>
-            Diferencia del cuadre: <strong className="num">${cuadreResult.diferencia.toLocaleString('es-CL')}</strong>
+            Diferencia del cuadre: <strong className="num">{cuadreResult.diferencia < 0 ? '-' : ''}${Math.abs(cuadreResult.diferencia).toLocaleString('es-CL')}</strong>
           </p>
         )}
         <div className="confirmar-cierre-actions">

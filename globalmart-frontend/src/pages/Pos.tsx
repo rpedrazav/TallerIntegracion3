@@ -381,12 +381,12 @@ export default function Pos() {
         </div>
       )}
 
-      {pendingMutations > 0 && <div role="status">Sincronizando ítems con MS-5...</div>}
+      {pendingMutations > 0 && <div role="status">Guardando cambios de la venta…</div>}
       {isReadingScale && <div role="status">Esperando un peso estable de la balanza...</div>}
 
       {venta && (
         <div role="status" className="pos-alert pos-alert--success">
-          Venta {venta.estado === 'COMPLETADA' ? 'completada' : 'pendiente'} #{venta.id.slice(0, 8)}. Los ítems y totales provienen de MS-5.{cobroManager.recoveryNotice ? ` ${cobroManager.recoveryNotice}` : ''}
+          Venta {venta.estado === 'COMPLETADA' ? 'completada' : 'pendiente'} #{venta.id.slice(0, 8)}.{cobroManager.recoveryNotice ? ` ${cobroManager.recoveryNotice}` : ''}
         </div>
       )}
 

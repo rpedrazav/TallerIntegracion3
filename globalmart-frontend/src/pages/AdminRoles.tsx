@@ -108,7 +108,7 @@ export default function AdminRoles() {
   };
 
   return <section>
-    <h2>Roles del tenant</h2>
+    <h2>Roles del minimarket</h2>
     <p>Asigna funciones a las cuentas de tu tienda. Los roles propios heredan los permisos de un rol base.</p>
     {error && <div role="alert" style={{ ...messageStyle, background: 'var(--color-danger-bg)', color: 'var(--color-danger-text)', border: '1px solid var(--color-danger)' }}>
       <span aria-hidden="true">⚠️</span><span><strong>Error</strong><br />{error}</span>
@@ -117,7 +117,7 @@ export default function AdminRoles() {
       <span aria-hidden="true">✅</span><span><strong>Operación completada</strong><br />{success}</span>
     </div>}
     <form onSubmit={event => { void crearRol(event); }} style={{ display: 'grid', gap: '0.75rem', maxWidth: 520, marginBottom: '1.5rem' }}>
-      <h3>Crear rol del tenant</h3>
+      <h3>Crear rol del minimarket</h3>
       <label>Nombre del rol <input style={controlStyle} value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value.toUpperCase())} minLength={3} maxLength={50} pattern="[A-Z][A-Z0-9_]{2,49}" required /></label>
       <label>Descripción <input style={controlStyle} value={nuevaDescripcion} onChange={e => setNuevaDescripcion(e.target.value)} maxLength={200} /></label>
       <label>Permisos base <select style={controlStyle} value={nuevoRolBase} onChange={e => setNuevoRolBase(e.target.value)}>

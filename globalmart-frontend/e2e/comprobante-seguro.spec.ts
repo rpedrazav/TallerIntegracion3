@@ -82,9 +82,9 @@ test('S2-108: comprobante de pago con tarjeta coincide con GET /ventas/{id}, rot
   await expect(receipt).toBeVisible();
   await expect(receipt).toContainText('*** COMPROBANTE DE PAGO SIMULADO ***');
   await expect(receipt).toContainText('DOCUMENTO NO TRIBUTARIO · NO VÁLIDO COMO DTE');
-  await expect(receipt).toContainText('Subtotal (MS-5):');
+  await expect(receipt).toContainText('Subtotal:');
   await expect(receipt).toContainText('$ 2.500');
-  await expect(receipt).toContainText('Impuestos (MS-5):');
+  await expect(receipt).toContainText('Impuestos:');
   await expect(receipt).toContainText('$ 475');
   await expect(receipt).toContainText('$ 2.975');
   await expect(receipt).toContainText('TARJETA');

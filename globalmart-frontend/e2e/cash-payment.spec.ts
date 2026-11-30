@@ -41,7 +41,7 @@ test('cobra efectivo y muestra el vuelto devuelto por MS-5', async ({ page }) =>
   });
   await page.getByLabel('Monto recibido').fill('200');
   await page.getByRole('button', { name: 'Confirmar efectivo' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Vuelto calculado por MS-5: $ 81');
+  await expect(page.getByRole('dialog')).toContainText('Vuelto: $ 81');
   expect(requestCount).toBe(1);
   await page.getByRole('button', { name: 'Cerrar cobro' }).click();
   await expect(page.getByText('Carrito vacío')).toBeVisible();
@@ -55,7 +55,7 @@ test('monto insuficiente conserva la venta pendiente y muestra la diferencia de 
   }));
   await page.getByLabel('Monto recibido').fill('100');
   await page.getByRole('button', { name: 'Confirmar efectivo' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Faltan según MS-5: $ 19');
+  await expect(page.getByRole('dialog')).toContainText('Monto insuficiente. Faltan $ 19');
   await page.getByRole('button', { name: 'Volver al carrito' }).click();
   await expect(page.getByText('Producto A')).toBeVisible();
   await expect(page.getByText(/Venta pendiente #/)).toBeVisible();

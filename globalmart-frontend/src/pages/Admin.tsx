@@ -22,6 +22,8 @@ export default function Admin() {
   const navigate = useNavigate();
   const tabActiva = location.pathname.endsWith('/configuracion') ? 'configuracion' : 'usuarios';
   const tenantId = parseJwt(token)?.tenant_id ?? '';
+  const datosAcceso = (c: CrearUsuarioValues) =>
+    `Minimarket: ${parseJwt(token)?.tenant_nombre ?? ''}\nCorreo: ${c.email}\nContraseña inicial: ${c.password}\nRol: ${c.rol}`;
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -158,9 +160,9 @@ export default function Admin() {
         case 403:
           throw new Error(serverMessage ?? 'No tienes permisos para editar usuarios.');
         case 404:
-          throw new Error(serverMessage ?? 'El usuario no existe o pertenece a otro tenant.');
+          throw new Error(serverMessage ?? 'El usuario no existe o pertenece a otro minimarket.');
         case 409:
-          throw new Error(serverMessage ?? 'El email ya pertenece a otro usuario del tenant.');
+          throw new Error(serverMessage ?? 'El email ya pertenece a otro usuario del minimarket.');
         default:
           throw new Error(serverMessage ?? 'No se pudo actualizar el usuario.');
       }
@@ -214,7 +216,7 @@ export default function Admin() {
           setError(serverMessage ?? 'No tienes permisos para desactivar usuarios.');
           break;
         case 404:
-          setError(serverMessage ?? 'El usuario no existe o pertenece a otro tenant.');
+          setError(serverMessage ?? 'El usuario no existe o pertenece a otro minimarket.');
           break;
         default:
           setError(serverMessage ?? 'No se pudo desactivar el usuario.');
@@ -264,7 +266,7 @@ export default function Admin() {
           setError(serverMessage ?? 'No tienes permisos para reactivar usuarios.');
           break;
         case 404:
-          setError(serverMessage ?? 'El usuario no existe o pertenece a otro tenant.');
+          setError(serverMessage ?? 'El usuario no existe o pertenece a otro minimarket.');
           break;
         default:
           setError(serverMessage ?? 'No se pudo reactivar el usuario.');
@@ -292,7 +294,7 @@ export default function Admin() {
         <div>
           <h2 style={{ margin: 0 }}>Panel de Administración</h2>
           <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.875rem', color: 'var(--color-ink-soft)' }}>
-            Administración de usuarios y configuración regional/fiscal del tenant
+            Administración de usuarios y configuración regional y fiscal del minimarket
           </p>
         </div>
         {tabActiva === 'usuarios' && (
@@ -346,7 +348,7 @@ export default function Admin() {
           onClick={() => navigate('/admin/configuracion')}
           style={tabButtonStyle(tabActiva === 'configuracion')}
         >
-          Configuración del Tenant
+          Configuración del minimarket
         </button>
       </div>
 
@@ -387,9 +389,9 @@ export default function Admin() {
           {credenciales && <section aria-label="Credenciales del nuevo usuario" style={{ background: 'var(--color-surface)', border: '1px solid var(--color-line)', borderRadius: 8, padding: '1rem', marginBottom: '1rem' }}>
             <h3>Nuevo usuario creado</h3>
             <p>Entrega estos datos al usuario para iniciar sesión en otro equipo. La contraseña se muestra solo en esta sesión.</p>
-            <textarea readOnly aria-label="Datos de acceso" value={`Tenant ID: ${tenantId}\nCorreo: ${credenciales.email}\nContraseña inicial: ${credenciales.password}\nRol: ${credenciales.rol}`} style={{ width: '100%', minHeight: 100 }} />
+            <textarea readOnly aria-label="Datos de acceso" value={datosAcceso(credenciales)} style={{ width: '100%', minHeight: 100 }} />
             <div><button type="button" onClick={async () => {
-              try { await navigator.clipboard.writeText(`Tenant ID: ${tenantId}\nCorreo: ${credenciales.email}\nContraseña inicial: ${credenciales.password}\nRol: ${credenciales.rol}`); setCopyError('Datos copiados.'); }
+              try { await navigator.clipboard.writeText(datosAcceso(credenciales)); setCopyError('Datos copiados.'); }
               catch { setCopyError('Selecciona el texto y cópialo manualmente.'); }
             }}>Copiar datos</button> <button type="button" onClick={() => { setCredenciales(null); setCopyError(''); }}>Ocultar</button></div>
             {copyError && <p role="status">{copyError}</p>}
@@ -422,7 +424,6 @@ export default function Admin() {
 
           <CrearUsuarioModal
             isOpen={modalAbierto}
-            tenantId={tenantId}
             sucursales={sucursales}
             roles={roles}
             onClose={() => setModalAbierto(false)}

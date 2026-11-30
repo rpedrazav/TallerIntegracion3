@@ -57,7 +57,7 @@ export function getProductErrorMessage(error: unknown, action: ProductAction): s
   }
 
   if (!error.response) {
-    return 'No se pudo conectar con el servicio de catálogo (MS-3).';
+    return 'No se pudo conectar con el servicio de catálogo.';
   }
 
   const payload = error.response.data as ApiErrorPayload | ValidationFailurePayload[] | undefined;
@@ -78,7 +78,7 @@ export function getProductErrorMessage(error: unknown, action: ProductAction): s
       : 'No tienes permisos para guardar productos.';
   }
   if (error.response.status === 404) {
-    return explicitMessage || 'El producto no existe o pertenece a otro tenant.';
+    return explicitMessage || 'El producto no existe o pertenece a otro minimarket.';
   }
 
   return explicitMessage || (action === 'desactivar'
@@ -130,7 +130,7 @@ export default function ProductosPage() {
         const axErr = err as AxiosError<{ message?: string }>;
         setErrorMsg(
           axErr.response?.data?.message ??
-            'No se pudo conectar con el servicio de catálogo (MS-3). Verifica que esté levantado en el puerto 5203.'
+            'No se pudo conectar con el servicio de catálogo. Revisa tu conexión e inténtalo de nuevo.'
         );
       } finally {
         if (isMounted) setLoading(false);
@@ -289,7 +289,7 @@ export default function ProductosPage() {
             </h1>
           </div>
           <p style={{ margin: 0, opacity: 0.85, fontSize: '0.95rem' }}>
-            Administración del catálogo del tenant — MS-3 Catalog &amp; Pricing
+            Administración del catálogo del minimarket
           </p>
         </div>
 

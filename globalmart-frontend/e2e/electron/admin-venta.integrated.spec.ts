@@ -59,7 +59,7 @@ test('@integrado CAJERO abre turno, vende en efectivo y cierra sin totales diver
   await row.getByRole('spinbutton').fill('2');
   await row.getByRole('spinbutton').press('Enter');
   await expect(row.getByRole('spinbutton')).toHaveValue('2');
-  await expect(page.getByText('Sincronizando ítems con MS-5...')).toBeHidden();
+  await expect(page.getByText('Guardando cambios de la venta…')).toBeHidden();
 
   // Totales: la pantalla debe mostrar exactamente lo que devuelve MS-5 y ser coherente con el precio.
   await expect.poll(() => sales.at(-1)?.items.length ? sales.at(-1)!.subtotal : 0).toBeGreaterThan(product.price);
@@ -81,7 +81,7 @@ test('@integrado CAJERO abre turno, vende en efectivo y cierra sin totales diver
   expect(cobro.venta.estado).toBe('COMPLETADA');
   expect(cobro.venta.total).toBe(sale.total);
   expect(cobro.vuelto).toBe(recibido - sale.total);
-  await expect(page.getByRole('dialog')).toContainText(`Vuelto calculado por MS-5: $ ${cobro.vuelto.toLocaleString('es-CL')}`);
+  await expect(page.getByRole('dialog')).toContainText(`Vuelto: $ ${cobro.vuelto.toLocaleString('es-CL')}`);
   await snap(page, '04-cobro-efectivo');
   await page.getByRole('button', { name: 'Cerrar cobro' }).click();
   await expect(page.getByText('Carrito vacío', { exact: true })).toBeVisible();

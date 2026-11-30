@@ -77,7 +77,7 @@ test('el flujo obtiene IVA y totales de la respuesta HTTP de MS-5 (fixture)', as
   await page.locator('tbody tr').filter({ hasText: 'Producto A' }).getByRole('spinbutton').press('Enter');
   await expect(page.locator('tbody tr').filter({ hasText: 'Producto A' })).toContainText('$ 300');
   await expect(page.locator('tbody tr').filter({ hasText: 'Producto A' }).getByRole('spinbutton')).toHaveValue('3');
-  await expect(page.getByText('Sincronizando ítems con MS-5...')).toBeHidden();
+  await expect(page.getByText('Guardando cambios de la venta…')).toBeHidden();
   await page.locator('tbody tr').filter({ hasText: 'Producto B' }).getByTitle('Eliminar producto').click();
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await page.reload();

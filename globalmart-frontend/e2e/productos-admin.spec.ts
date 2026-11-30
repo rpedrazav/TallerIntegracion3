@@ -171,7 +171,7 @@ for (const failure of [
   },
   { name: '401', status: 401, body: {}, expected: 'Tu sesión no es válida o expiró.' },
   { name: '403', status: 403, body: {}, expected: 'No tienes permisos para guardar productos.' },
-  { name: '404', status: 404, body: {}, expected: 'El producto no existe o pertenece a otro tenant.' },
+  { name: '404', status: 404, body: {}, expected: 'El producto no existe o pertenece a otro minimarket.' },
 ]) {
   test(`guardar explica ${failure.name} y conserva los datos`, async ({ page }) => {
     await mockCategories(page);

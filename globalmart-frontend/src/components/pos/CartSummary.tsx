@@ -64,7 +64,7 @@ export default function CartSummary({
         <div className="pos-summary-row">
           <span>Impuestos:</span>
           <span className={iva === undefined ? undefined : 'pos-summary-num'}>
-            {iva === undefined ? 'Se calculan en MS-5' : `$ ${iva.toLocaleString('es-CL')}`}
+            {iva === undefined ? 'Se calculan al iniciar la venta' : `$ ${iva.toLocaleString('es-CL')}`}
           </span>
         </div>
 
@@ -73,7 +73,7 @@ export default function CartSummary({
         <div className="pos-summary-total-row">
           <span className="pos-summary-total-label">TOTAL:</span>
           <span className="pos-summary-total-value">
-            {total === undefined ? 'Pendiente de MS-5' : `$ ${total.toLocaleString('es-CL')}`}
+            {total === undefined ? 'Por calcular' : `$ ${total.toLocaleString('es-CL')}`}
           </span>
         </div>
       </div>

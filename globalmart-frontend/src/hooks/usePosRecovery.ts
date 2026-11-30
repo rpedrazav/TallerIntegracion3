@@ -78,7 +78,7 @@ export function usePosRecovery(onRecoveryResolved: (data: PosRecoveryResolved) =
         } else if (!(axios.isAxiosError(error) && error.response?.status === 401)) {
           setTurnoError(
             shiftConfirmed
-              ? 'No se pudo recuperar la venta pendiente desde MS-5. Reintenta antes de modificar el carrito.'
+              ? 'No se pudo recuperar la venta pendiente. Reintenta antes de modificar el carrito.'
               : 'No se pudo verificar el turno de caja. Intenta nuevamente antes de iniciar una venta.'
           );
           setTurnoStatus('error');
